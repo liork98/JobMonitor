@@ -1,0 +1,40 @@
+name: Job Monitor Scraper
+
+on:
+  schedule:
+    # Runs every 6 hours. You can adjust this cron syntax if you want it more/less frequent.
+    - cron: '0 */6 * * *' 
+  workflow_dispatch: # This line adds a "Run workflow" button so you can test it manually!
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Crucial: Allows the action to commit the seen_jobs.json file back to your repo
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run scraper
+        env:
+          # This pulls the secrets you just saved in GitHub settings
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python scraper.py
+
+      - name: Commit and push state file
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add seen_jobs.json
+          # This command ensures it only commits if new jobs were actually found and added to the JSON
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update seen jobs state" && git push)
