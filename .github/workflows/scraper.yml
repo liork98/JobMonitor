@@ -3,7 +3,7 @@ name: Job Monitor Scraper
 on:
   schedule:
     # Runs every 6 hours. You can adjust this cron syntax if you want it more/less frequent.
-    - cron: '0 */6 * * *' 
+    - cron: '0 */2 * * *'
   workflow_dispatch: # This line adds a "Run workflow" button so you can test it manually!
 
 jobs:
