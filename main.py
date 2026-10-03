@@ -12,7 +12,7 @@ else:
     seen_jobs = set()
 
 # 2. Fetch current jobs (Greenhouse example)
-company = "stripe"
+company = "appsflyer"
 resp = requests.get(f"https://boards-api.greenhouse.io/v1/boards/{company}/jobs")
 current_jobs = resp.json().get("jobs", [])
 
