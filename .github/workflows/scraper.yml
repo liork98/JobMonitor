@@ -16,7 +16,7 @@ jobs:
   scrape:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # lets the action commit state.json, companies.txt and DASHBOARD.md back to the repo
+      contents: write # lets the action commit state.json and companies.txt back to the repo
 
     steps:
       - name: Checkout repository
@@ -40,7 +40,7 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add state.json companies.txt DASHBOARD.md
+          git add state.json companies.txt
           if ! git diff --staged --quiet; then
             git commit -m "Update job monitor state"
             git pull --rebase

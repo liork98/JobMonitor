@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Monitor</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #66707a; --border: #e3e6ea;
+    --accent: #2f6fde; --accent-soft: #e8f0fd; --ok: #1f9d55; --warn: #c27c0e; --bad: #d64545;
+    --ok-soft: #e5f6ec; --warn-soft: #fdf3e1; --bad-soft: #fdeaea; --new: #7c4ddb; --new-soft: #f1ebfc;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1215; --panel: #171b20; --text: #e6e9ec; --muted: #8d97a1; --border: #272d34;
+      --accent: #6b9cf0; --accent-soft: #1b2a42; --ok: #4cc382; --warn: #e3a64a; --bad: #ef7373;
+      --ok-soft: #15291f; --warn-soft: #2e2414; --bad-soft: #321a1a; --new: #a98bf0; --new-soft: #251d38;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0 auto 0 0; letter-spacing: -.01em; }
+  .stats > *, .filters > * { min-width: 0; }
+  .health { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .btn { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 8px;
+         padding: 6px 12px; font: inherit; cursor: pointer; box-shadow: var(--shadow); white-space: nowrap; }
+  .btn:hover { border-color: var(--accent); text-decoration: none; }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+
+  .banner { border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid; overflow-wrap: anywhere; }
+  .banner.warn { background: var(--warn-soft); border-color: var(--warn); }
+  .banner.bad { background: var(--bad-soft); border-color: var(--bad); }
+  .banner ul { margin: 4px 0 0; padding-left: 18px; }
+  code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; font-size: 12.5px;
+         overflow-wrap: anywhere; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+          box-shadow: var(--shadow); }
+  .stat .n { font-size: 26px; font-weight: 650; letter-spacing: -.02em; }
+  .stat .l { color: var(--muted); font-size: 13px; }
+  .stat.alert .n { color: var(--bad); }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .tab { background: none; border: 0; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer;
+         border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .count { color: var(--muted); font-weight: 400; margin-left: 4px; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .filters input[type=search], .filters select { border: 1px solid var(--border); background: var(--panel);
+         color: var(--text); border-radius: 8px; padding: 7px 10px; font: inherit; }
+  .filters input[type=search] { flex: 1 1 240px; min-width: 0; }
+  .filters select { max-width: 220px; }
+  td.when { white-space: nowrap; }
+  .filters label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; }
+  .result-count { color: var(--muted); margin-left: auto; font-size: 13px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
+           box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600;
+       background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .role { font-weight: 550; }
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+           white-space: nowrap; }
+  .badge.new { background: var(--new-soft); color: var(--new); margin-left: 6px; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.failing { background: var(--warn-soft); color: var(--warn); }
+  .badge.not_found { background: var(--bad-soft); color: var(--bad); }
+  .badge.pending { background: var(--accent-soft); color: var(--accent); }
+  .linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--text); font-weight: 600;
+              cursor: pointer; text-align: left; }
+  .linklike:hover { color: var(--accent); }
+  .empty { padding: 36px 16px; text-align: center; color: var(--muted); }
+  footer { margin-top: 20px; color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .hide-sm { display: none; }
+    header .health { order: 3; width: 100%; }
+    .filters select { flex: 1 1 40%; }
+    th, td { padding: 9px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Job Monitor</h1>
+    <span class="health"><span class="dot" id="dot"></span><span id="health">Loading…</span></span>
+    <button class="btn" id="sync" title="Pull the latest data from GitHub">↻ Sync</button>
+    <a class="btn" id="run-now" target="_blank" rel="noopener" title="Opens GitHub Actions: click “Run workflow”">Run check now ↗</a>
+  </header>
+
+  <div id="banners"></div>
+
+  <section class="stats">
+    <div class="stat"><div class="n" id="s-companies">–</div><div class="l">Companies</div></div>
+    <div class="stat"><div class="n" id="s-open">–</div><div class="l">Open roles</div></div>
+    <div class="stat"><div class="n" id="s-new">–</div><div class="l">New this week</div></div>
+    <div class="stat" id="s-attn-box"><div class="n" id="s-attn">–</div><div class="l">Need attention</div></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab" data-tab="new">New roles<span class="count" id="c-new"></span></button>
+    <button class="tab" data-tab="roles">All open roles<span class="count" id="c-roles"></span></button>
+    <button class="tab" data-tab="companies">Companies<span class="count" id="c-companies"></span></button>
+  </nav>
+
+  <div class="filters" id="filters">
+    <input type="search" id="q" placeholder="Search roles, e.g. backend, product…" autocomplete="off">
+    <select id="f-company"><option value="">All companies</option></select>
+    <select id="f-location"><option value="">All locations</option></select>
+    <label id="f-new-wrap"><input type="checkbox" id="f-new"> New this week only</label>
+    <span class="result-count" id="result-count"></span>
+  </div>
+
+  <div class="panel" id="content"></div>
+
+  <footer>
+    Data comes from GitHub Actions, which checks every 30 minutes. This page syncs every 5 minutes.
+    Add or remove companies from Telegram with <code>/add</code> and <code>/remove</code>.
+  </footer>
+</div>
+
+<script>
+const WEEK = 7 * 86400;
+let data = null;
+const ui = load("jm-ui", { tab: null, q: "", company: "", location: "", newOnly: false });
+
+function load(key, fallback) {
+  try { return { ...fallback, ...JSON.parse(localStorage.getItem(key) || "{}") }; } catch { return fallback; }
+}
+function save() { try { localStorage.setItem("jm-ui", JSON.stringify(ui)); } catch {} }
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function ago(ts) {
+  if (!ts) return "—";
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  const d = Math.floor(s / 86400);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}
+const fmt = (ts, opts) => ts ? new Date(ts * 1000).toLocaleString(undefined, opts) : "—";
+const dateTime = (ts) => fmt(ts, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const timeOnly = (ts) => fmt(ts, { hour: "2-digit", minute: "2-digit" });
+
+function nextRun(lastRun) {
+  const t = new Date(Math.max(lastRun * 1000, Date.now()));
+  t.setSeconds(0, 0);
+  for (let i = 1; i <= 60; i++) {
+    const c = new Date(t.getTime() + i * 60000);
+    if (data.run_minutes.includes(c.getUTCMinutes())) return timeOnly(c / 1000);
+  }
+  return "?";
+}
+
+function allRoles() {
+  return data.companies.flatMap((c) => c.jobs.map((j) => ({ ...j, company: c.name })));
+}
+const isNew = (j) => j.first_seen && Date.now() / 1000 - j.first_seen < WEEK;
+
+// ------------------------------------------------------------ rendering
+
+function renderHeader() {
+  const lr = data.last_run;
+  const age = lr ? Date.now() / 1000 - lr : Infinity;
+  // Runs are every 30 min, and GitHub sometimes delays them: > 1.5 h without a run means something's off.
+  $("dot").className = "dot " + (age < 50 * 60 ? "ok" : age < 90 * 60 ? "warn" : "bad");
+  $("health").textContent = lr ? `Last check ${ago(lr)} · next ~${nextRun(lr)}` : "Waiting for the first check";
+  $("run-now").href = `https://github.com/${data.repo}/actions/workflows/scraper.yml`;
+
+  const banners = [];
+  if (lr && age >= 90 * 60) {
+    banners.push(`<div class="banner bad"><b>No check for ${ago(lr).replace(" ago", "")}.</b>
+      GitHub Actions may be paused or failing. Open <a href="https://github.com/${esc(data.repo)}/actions" target="_blank">Actions</a> to look.</div>`);
+  }
+  if (data.pull_error) {
+    banners.push(`<div class="banner warn"><b>Couldn't sync from GitHub</b>, so you're seeing local data: <code>${esc(data.pull_error)}</code></div>`);
+  }
+  const attn = data.companies.filter((c) => c.status === "not_found" || c.status === "failing");
+  if (attn.length) {
+    banners.push(`<div class="banner warn"><b>Needs attention</b><ul>${attn.map((c) => c.status === "not_found"
+      ? `<li><b>${esc(c.name)}</b>: couldn't find its careers page. Send <code>/add ${esc(c.name)} &lt;careers link&gt;</code> in Telegram.</li>`
+      : `<li><b>${esc(c.name)}</b>: job board unreachable for ${c.failures} checks (<a href="${esc(c.board_url)}" target="_blank">${esc(c.source)}</a>).</li>`
+    ).join("")}</ul></div>`);
+  }
+  $("banners").innerHTML = banners.join("");
+
+  const roles = allRoles();
+  const newWeek = data.recent.filter((j) => Date.now() / 1000 - j.found_at < WEEK).length;
+  $("s-companies").textContent = data.companies.length;
+  $("s-open").textContent = roles.length;
+  $("s-new").textContent = newWeek;
+  $("s-attn").textContent = attn.length;
+  $("s-attn-box").classList.toggle("alert", attn.length > 0);
+  $("c-new").textContent = data.recent.length;
+  $("c-roles").textContent = roles.length;
+  $("c-companies").textContent = data.companies.length;
+}
+
+function fillSelect(el, values, current, allLabel) {
+  el.innerHTML = `<option value="">${allLabel}</option>` +
+    values.map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join("");
+  el.value = values.some(([v]) => v === current) ? current : "";
+}
+
+function renderFilters(items) {
+  const tally = (key) => Object.entries(items.reduce((m, j) => (m[j[key] || "—"] = (m[j[key] || "—"] || 0) + 1, m), {}));
+  fillSelect($("f-company"), tally("company").sort((a, b) => a[0].localeCompare(b[0])), ui.company, "All companies");
+  fillSelect($("f-location"), tally("location").sort((a, b) => b[1] - a[1]), ui.location, "All locations");
+  ui.company = $("f-company").value;
+  ui.location = $("f-location").value;
+}
+
+function filtered(items) {
+  const q = ui.q.trim().toLowerCase();
+  return items.filter((j) =>
+    (!q || `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q)) &&
+    (!ui.company || j.company === ui.company) &&
+    (!ui.location || (j.location || "—") === ui.location) &&
+    (!ui.newOnly || ui.tab !== "roles" || isNew(j)));
+}
+
+function roleTable(rows, timeKey, timeLabel) {
+  if (!rows.length) return "";
+  return `<table><thead><tr><th>Role</th><th>Company</th><th class="hide-sm">Location</th><th>${timeLabel}</th></tr></thead><tbody>` +
+    rows.map((j) => `<tr>
+      <td><a class="role" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${isNew({ first_seen: j[timeKey] }) ? '<span class="badge new">NEW</span>' : ""}</td>
+      <td>${esc(j.company)}</td>
+      <td class="hide-sm muted">${esc(j.location || "—")}</td>
+      <td class="muted when" title="${j[timeKey] ? esc(dateTime(j[timeKey])) : ""}">${j[timeKey] ? ago(j[timeKey]) : "before tracking"}</td>
+    </tr>`).join("") + "</tbody></table>";
+}
+
+function renderContent() {
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === ui.tab));
+  $("filters").style.display = ui.tab === "companies" ? "none" : "";
+  $("f-new-wrap").style.display = ui.tab === "roles" ? "" : "none";
+
+  if (ui.tab === "companies") return renderCompanies();
+
+  const source = ui.tab === "new" ? data.recent : allRoles();
+  renderFilters(source);
+  let rows = filtered(source);
+  if (ui.tab === "roles") {
+    rows.sort((a, b) => (b.first_seen || 0) - (a.first_seen || 0) || a.company.localeCompare(b.company) || a.title.localeCompare(b.title));
+  }
+  $("result-count").textContent = `${rows.length} of ${source.length}`;
+  const table = ui.tab === "new" ? roleTable(rows, "found_at", "Found") : roleTable(rows, "first_seen", "Spotted");
+  $("content").innerHTML = table || `<div class="empty">${source.length
+    ? "No roles match these filters."
+    : ui.tab === "new" ? "No new roles yet. When a tracked company posts one, it shows up here and in Telegram."
+    : "No open roles yet. They show up after the first check."}</div>`;
+}
+
+const STATUS = { ok: "OK", failing: "Failing", not_found: "Not found", pending: "Setting up" };
+
+function renderCompanies() {
+  if (!data.companies.length) {
+    $("content").innerHTML = `<div class="empty">No companies yet. Send <code>/add &lt;company&gt;</code> in the Telegram group.</div>`;
+    return;
+  }
+  const rows = [...data.companies].sort((a, b) => (b.new_week || 0) - (a.new_week || 0) || a.name.localeCompare(b.name));
+  $("content").innerHTML = `<table><thead><tr><th>Company</th><th class="hide-sm">Source</th>
+      <th class="num">Open</th><th class="num">New (7d)</th><th class="hide-sm">Latest new role</th><th>Status</th></tr></thead><tbody>` +
+    rows.map((c) => `<tr>
+      <td>${c.open ? `<button class="linklike" data-company="${esc(c.name)}" title="Show this company's roles">${esc(c.name)}</button>` : `<b>${esc(c.name)}</b>`}</td>
+      <td class="hide-sm">${c.board_url ? `<a href="${esc(c.board_url)}" target="_blank" rel="noopener">${esc(c.source)}</a>` : '<span class="muted">—</span>'}</td>
+      <td class="num">${c.open ?? "—"}</td>
+      <td class="num">${c.new_week ?? "—"}</td>
+      <td class="hide-sm muted">${c.latest_new ? ago(c.latest_new) : "—"}</td>
+      <td><span class="badge ${c.status}" title="${esc(c.error || (c.checked_at ? "Checked " + dateTime(c.checked_at) : ""))}">${STATUS[c.status]}</span></td>
+    </tr>`).join("") + "</tbody></table>";
+}
+
+function render() {
+  if (!data) return;
+  const fromHash = location.hash.slice(1);
+  if (["new", "roles", "companies"].includes(fromHash) && !render.done) ui.tab = fromHash;
+  if (!ui.tab) ui.tab = data.recent.length ? "new" : "roles";
+  render.done = true;
+  renderHeader();
+  renderContent();
+}
+
+// ------------------------------------------------------------ events & data
+
+async function refresh(method = "GET") {
+  const resp = await fetch(method === "POST" ? "/api/sync" : "/api/data", { method });
+  data = await resp.json();
+  render();
+}
+
+$("sync").onclick = async (e) => {
+  e.target.disabled = true; e.target.textContent = "↻ Syncing…";
+  try { await refresh("POST"); } finally { e.target.disabled = false; e.target.textContent = "↻ Sync"; }
+};
+document.querySelectorAll(".tab").forEach((t) => t.onclick = () => {
+  ui.tab = t.dataset.tab; history.replaceState(null, "", "#" + ui.tab); save(); renderContent();
+});
+$("q").value = ui.q;
+$("f-new").checked = ui.newOnly;
+$("q").oninput = (e) => { ui.q = e.target.value; save(); renderContent(); };
+$("f-company").onchange = (e) => { ui.company = e.target.value; save(); renderContent(); };
+$("f-location").onchange = (e) => { ui.location = e.target.value; save(); renderContent(); };
+$("f-new").onchange = (e) => { ui.newOnly = e.target.checked; save(); renderContent(); };
+$("content").onclick = (e) => {
+  const name = e.target.closest("[data-company]")?.dataset.company;
+  if (name) { ui.tab = "roles"; ui.company = name; ui.location = ""; save(); renderContent(); }
+};
+
+refresh().catch(() => { $("health").textContent = "Can't reach the dashboard server. Is `python main.py --serve` running?"; });
+setInterval(() => refresh().catch(() => {}), 60 * 1000);  // the server re-pulls from GitHub every 5 min
+</script>
+</body>
+</html>

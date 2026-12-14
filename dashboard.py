@@ -1,18 +1,23 @@
-"""Renders DASHBOARD.md: tracked companies, open roles and recently posted roles.
+"""Local dashboard website: `python main.py --serve` then open http://localhost:8000.
 
-GitHub renders the file as a page, so it stays as private as the repo and needs no hosting.
+Serves dashboard/index.html plus a small JSON API built from state.json. GitHub Actions commits state.json
+to the repo, so the server fetches it every few minutes and reads it straight from the fetched branch:
+your working copy is never touched, and local edits don't get in the way.
 """
+import json
 import os
 import re
 import subprocess
+import threading
 import time
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import ats
 
-DASHBOARD_FILE = "DASHBOARD.md"
-TIMEZONE = ZoneInfo("Asia/Jerusalem")
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PAGE = os.path.join(ROOT, "dashboard", "index.html")
+PULL_EVERY = 5 * 60  # seconds
 RUN_MINUTES = (7, 37)  # keep in sync with the cron schedule in .github/workflows/scraper.yml
 WEEK = 7 * 86400
 
@@ -22,128 +27,156 @@ ATS_NAMES = {
     "workday": "Workday", "page": "Careers page",
 }
 
+sync = {"pulled_at": None, "error": None}
+sync_lock = threading.Lock()
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=60)
+
 
 def repo():
-    if os.getenv("GITHUB_REPOSITORY"):
-        return os.environ["GITHUB_REPOSITORY"]
-    try:
-        remote = subprocess.run(["git", "config", "--get", "remote.origin.url"],
-                                capture_output=True, text=True).stdout.strip()
-        return re.sub(r"^.*github\.com[:/]|\.git$", "", remote)
-    except OSError:
-        return ""
+    remote = git("config", "--get", "remote.origin.url").stdout.strip()
+    return re.sub(r"^.*github\.com[:/]|\.git$", "", remote)
 
 
-def url():
-    return f"https://github.com/{repo()}/blob/{os.getenv('GITHUB_REF_NAME', 'master')}/{DASHBOARD_FILE}"
+def pull():
+    """Fetch the latest state.json committed by GitHub Actions."""
+    with sync_lock:
+        result = git("fetch", "--quiet")
+        if result.returncode == 0:
+            sync.update(pulled_at=time.time(), error=None)
+        else:
+            lines = [l.strip() for l in result.stderr.splitlines() if l.strip() and not l.startswith("hint:")]
+            sync["error"] = lines[0] if lines else "git pull failed"
+            print(f"git pull failed: {result.stderr.strip()}")
 
 
-def _time(ts, fmt="%d %b %H:%M"):
-    return datetime.fromtimestamp(ts, TIMEZONE).strftime(fmt) if ts else "—"
-
-
-def _next_run(ts):
-    t = datetime.fromtimestamp(ts, TIMEZONE).replace(second=0, microsecond=0)
-    for step in range(1, 61):
-        candidate = t + timedelta(minutes=step)
-        if candidate.minute in RUN_MINUTES:
-            return candidate.strftime("%H:%M")
-    return "?"
-
-
-def _cell(text):
-    return " ".join(str(text or "—").split()).replace("|", "\\|")
-
-
-def _link(text, href):
-    text = _cell(text).replace("[", "(").replace("]", ")")
-    return f"[{text}]({href})" if href else text
+def _pull_loop():
+    while True:
+        time.sleep(PULL_EVERY)
+        pull()
 
 
 def _status(entry):
     if entry.get("error"):
-        return "❌ Not found"
+        return "not_found"
     if not entry.get("board"):
-        return "⏳ Setting up"
+        return "pending"
     if entry.get("failures"):
-        return f"⚠️ Failing ({entry['failures']} runs)"
-    return f"✅ OK · {_time(entry.get('checked_at'), '%H:%M')}"
+        return "failing"
+    return "ok"
 
 
-def render(state, companies):
+def _dedupe(jobs):
+    """Keep the newest entry per role, in case a role was announced twice (e.g. it was re-posted)."""
+    seen, out = set(), []
+    for j in jobs:
+        if (j["company"], j["id"]) not in seen:
+            seen.add((j["company"], j["id"]))
+            out.append(j)
+    return out
+
+
+def _fetched_file(path):
+    """A file's contents on the fetched upstream branch (e.g. origin/master), or None."""
+    result = git("show", f"@{{u}}:{path}")
+    return result.stdout if result.returncode == 0 else None
+
+
+def build_data():
+    """Everything the page shows, derived from companies.txt + state.json (as last fetched from GitHub)."""
+    from main import load_companies, load_state, key, parse_line  # main imports this module: import lazily
+
+    os.chdir(ROOT)
+    state_text, companies_text = _fetched_file("state.json"), _fetched_file("companies.txt")
+    state = load_state()  # local copy: fallback when there's no upstream yet
+    if state_text:
+        state = {"companies": {}, **json.loads(state_text)}
+    company_list = ([c for c in map(parse_line, companies_text.splitlines()) if c]
+                    if companies_text is not None else load_companies())
     now = time.time()
-    entries = [(name, state["companies"].get(name.strip().lower(), {})) for name, _ in companies]
-    open_roles = sum(len(e.get("jobs", [])) for _, e in entries)
-    recent = sorted(state.get("recent", []), key=lambda j: j["found_at"], reverse=True)
-    new_this_week = sum(1 for j in recent if now - j["found_at"] < WEEK)
-    last_run = state.get("last_run")
-    checked = (f"**Last checked:** {_time(last_run, '%a %d %b, %H:%M')} (Israel time) · "
-               f"next check around {_next_run(last_run)}  " if last_run else
-               "**Last checked:** waiting for the first run (every 30 minutes)  ")
-
-    out = [
-        "# 📊 Job Monitor",
-        "",
-        checked,
-        f"**{len(entries)}** companies · **{open_roles}** open roles · **{new_this_week}** new this week",
-        "",
-        "Manage companies in the Telegram group with `/add <company>`, `/remove <company>` and `/list`.",
-        "",
-    ]
-
-    attention = []
-    for name, e in entries:
-        if e.get("error"):
-            attention.append(f"> - **{name}**: couldn't find its careers page. "
-                             f"Send `/add {name} <careers link>` in the group.")
-        elif e.get("failures"):
-            attention.append(f"> - **{name}**: board unreachable for {e['failures']} runs "
-                             f"([{ATS_NAMES.get(e['board']['ats'])}]({ats.board_url(e['board'])})).")
-    if attention:
-        out += ["> [!WARNING]", "> **Needs attention**", *attention, ""]
-
-    out += ["## 🆕 New roles (last 30 days)", ""]
-    if recent:
-        out += ["| Found | Company | Role | Location |", "|---|---|---|---|"]
-        out += [f"| {_time(j['found_at'])} | {_cell(j['company'])} | {_link(j['title'], j['url'])} | "
-                f"{_cell(j['location'])} |" for j in recent]
-    else:
-        out.append("_No new roles yet. New postings show up here and in Telegram._")
-    out.append("")
-
-    out += ["## 🏢 Companies", "",
-            "| Company | Source | Open roles | New (7 days) | Latest new role | Status |",
-            "|---|---|---:|---:|---|---|"]
-    for name, e in entries:
-        board = e.get("board")
-        source = _link(ATS_NAMES.get(board["ats"], board["ats"]), ats.board_url(board)) if board else "—"
-        jobs = e.get("jobs")
+    companies = []
+    for name, _ in company_list:
+        entry = state["companies"].get(key(name), {})
+        board = entry.get("board")
+        jobs = entry.get("jobs")
         new_dates = [j["first_seen"] for j in jobs or [] if j.get("first_seen")]
-        week = sum(1 for t in new_dates if now - t < WEEK)
-        out.append(f"| **{_cell(name)}** | {source} | {len(jobs) if jobs is not None else '—'} | "
-                   f"{week if jobs is not None else '—'} | {_time(max(new_dates), '%d %b') if new_dates else '—'} | "
-                   f"{_status(e)} |")
-    out.append("")
+        companies.append({
+            "name": name,
+            "status": _status(entry),
+            "error": entry.get("error"),
+            "failures": entry.get("failures", 0),
+            "source": ATS_NAMES.get(board["ats"], board["ats"]) if board else None,
+            "board_url": ats.board_url(board) if board else None,
+            "checked_at": entry.get("checked_at"),
+            "open": len(jobs) if jobs is not None else None,
+            "new_week": sum(1 for t in new_dates if now - t < WEEK) if jobs is not None else None,
+            "latest_new": max(new_dates) if new_dates else None,
+            "jobs": [{k: j.get(k) for k in ("title", "location", "url", "first_seen")} for j in jobs or []],
+        })
+    return {
+        "now": now,
+        "repo": repo(),
+        "last_run": state.get("last_run"),
+        "run_minutes": RUN_MINUTES,
+        "pulled_at": sync["pulled_at"],
+        "pull_error": sync["error"],
+        "companies": companies,
+        "recent": _dedupe(sorted(state.get("recent", []), key=lambda j: j["found_at"], reverse=True)),
+    }
 
-    out += ["## 📋 Open roles", "", "Newest first. 🆕 marks roles posted in the last 7 days.", ""]
-    for name, e in entries:
-        jobs = sorted(e.get("jobs") or [], key=lambda j: (-(j.get("first_seen") or 0), j["title"].lower()))
-        if not jobs:
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, body, content_type, status=200):
+        data = body.encode() if isinstance(body, str) else body
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/":
+            with open(PAGE, "rb") as f:
+                self._send(f.read(), "text/html; charset=utf-8")
+        elif path == "/api/data":
+            self._send(json.dumps(build_data()), "application/json")
+        else:
+            self._send("not found", "text/plain", 404)
+
+    def do_POST(self):
+        if self.path == "/api/sync":
+            pull()
+            self._send(json.dumps(build_data()), "application/json")
+        else:
+            self._send("not found", "text/plain", 404)
+
+    def log_message(self, *args):
+        pass  # keep the terminal quiet
+
+
+def serve(port=8000, open_browser=True):
+    print("Pulling latest data from GitHub...")
+    pull()
+    if sync["error"]:
+        print(f"  (showing local data: {sync['error']})")
+    for candidate in range(port, port + 20):
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", candidate), Handler)
+            break
+        except OSError:
             continue
-        out += [f"<details><summary><b>{name}</b> · {len(jobs)} open roles</summary>", "",
-                "| Role | Location | Spotted |", "|---|---|---|"]
-        for j in jobs:
-            seen = j.get("first_seen")
-            badge = "🆕 " if seen and now - seen < WEEK else ""
-            out.append(f"| {badge}{_link(j['title'], j['url'])} | {_cell(j['location'])} | "
-                       f"{_time(seen, '%d %b') if seen else 'before tracking'} |")
-        out += ["", "</details>", ""]
-
-    out += ["---", f"_Updated automatically every 30 minutes by "
-                   f"[GitHub Actions](https://github.com/{repo()}/actions)._", ""]
-    return "\n".join(out)
-
-
-def write(state, companies):
-    with open(DASHBOARD_FILE, "w") as f:
-        f.write(render(state, companies))
+    else:
+        raise SystemExit(f"No free port between {port} and {port + 19}")
+    url = f"http://localhost:{server.server_port}"
+    print(f"Dashboard running at {url}  (Ctrl+C to stop)")
+    threading.Thread(target=_pull_loop, daemon=True).start()
+    if open_browser:
+        threading.Timer(0.5, webbrowser.open, [url]).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")

@@ -5,7 +5,7 @@ for each one is detected automatically and cached in state.json.
 
     python main.py                  # one monitoring run (what GitHub Actions does)
     python main.py --check "Wiz"    # test detection for a company locally, no Telegram, no state change
-    python main.py --dashboard      # rebuild DASHBOARD.md from state.json, without checking for jobs
+    python main.py --serve          # open the dashboard website at http://localhost:8000
 """
 import json
 import os
@@ -152,7 +152,7 @@ def process_commands(state):
                 entry = state["companies"].get(key(name), {})
                 status = entry.get("board", {}).get("ats") or ("❌ not found" if entry.get("error") else "⏳ pending")
                 lines.append(f"• {name} – {status}")
-            notify("Tracked companies:\n" + ("\n".join(lines) or "(none yet)") + f"\n\n📊 Dashboard: {dashboard.url()}")
+            notify("Tracked companies:\n" + ("\n".join(lines) or "(none yet)"))
         elif command in ("help", "start", "add", "remove"):
             notify(HELP)
 
@@ -234,9 +234,8 @@ def main():
             print(f"  - {job['title']} | {job['location']} | {job['url']}")
         return
 
-    if sys.argv[1:] == ["--dashboard"]:
-        dashboard.write(load_state(), load_companies())
-        print(f"Wrote {dashboard.DASHBOARD_FILE}")
+    if sys.argv[1:2] == ["--serve"]:
+        dashboard.serve(int(sys.argv[2]) if len(sys.argv) > 2 else 8000)
         return
 
     if not (TELEGRAM_TOKEN and CHAT_ID):
@@ -255,7 +254,6 @@ def main():
     state["recent"] = [j for j in state["recent"] if time.time() - j["found_at"] < RECENT_DAYS * 86400]
     state["last_run"] = time.time()
     save_state(state)
-    dashboard.write(state, companies)
 
 
 if __name__ == "__main__":

@@ -3,41 +3,41 @@
 Sends a Telegram message to your group as soon as a company you follow posts a new position.
 It runs on GitHub Actions every 30 minutes.
 
-**📊 [Open the dashboard](DASHBOARD.md)**
+**📊 Dashboard:** run `python main.py --serve` to open it in your browser.
 
 ## Dashboard
 
-[`DASHBOARD.md`](DASHBOARD.md) is a page in this repo that shows:
+A small website that runs on your computer and shows:
 
-- When the last check ran, and when the next one will.
-- Companies that need attention, such as one whose careers page wasn't found.
-- Every new role from the last 30 days, with links.
-- Each company's job board, open roles, and new roles this week.
-- All open roles per company, newest first.
+- Whether the monitor is healthy: when the last check ran and when the next one is due. The dot turns red
+  if GitHub Actions hasn't run for over 1.5 hours.
+- **New roles:** every role announced in the last 30 days.
+- **All open roles:** every open role at your companies, newest first, with search and filters by company,
+  location and "new this week".
+- **Companies:** each company's job board, open roles, new roles this week, and status. Click a company to
+  see its roles.
+- Companies that need attention, such as one whose careers page wasn't found, with the `/add` command to fix it.
 
-### Opening it
+### Running it
 
-Open [`DASHBOARD.md`](DASHBOARD.md) on GitHub, either on the website or in the GitHub mobile app. GitHub displays it
-as a formatted page that only people with access to this private repo can see. You can also send `/list` in the
-Telegram group: the reply includes a link to it.
-
-### Updating it
-
-You don't need to run anything. Every GitHub Actions run (every 30 minutes) checks for jobs, regenerates the
-dashboard and commits it.
-
-To refresh it right away, go to the **Actions** tab → **Job Monitor Scraper** → **Run workflow**. It updates
-about a minute later.
-
-### Viewing it on your computer
+From the project folder:
 
 ```
-git pull                      # get the latest data from GitHub Actions
-python main.py --dashboard    # rebuild DASHBOARD.md from state.json (doesn't check jobs or send messages)
+pip install -r requirements.txt   # first time only
+python main.py --serve
 ```
 
-Then open `DASHBOARD.md` in any Markdown viewer, such as PyCharm's or VS Code's preview. You only need
-`--dashboard` after changing the dashboard's code: `git pull` alone already gets the latest version.
+Your browser opens http://localhost:8000. Leave the terminal running while you use it, and press Ctrl+C to
+stop it. If port 8000 is busy, the next free port is used, and the terminal shows which one. You can also choose
+the port yourself: `python main.py --serve 9000`.
+
+### Where the data comes from
+
+GitHub Actions checks the companies every 30 minutes and commits the results (`state.json`) to the repo. The
+dashboard fetches the latest results from GitHub when it starts and every 5 minutes after that. It reads them
+directly from GitHub's copy and never changes your local files, so local edits don't get in the way.
+**↻ Sync** fetches immediately. **Run check now ↗** opens GitHub Actions, where **Run workflow** starts a check
+right away.
 
 ## Adding companies
 
@@ -82,7 +82,7 @@ are announced. If a company's board fails 3 runs in a row, you'll get a warning 
 ```
 pip install -r requirements.txt
 python main.py --check "Company Name"   # test detection for a company: prints its job board and a few roles
-python main.py --dashboard              # rebuild DASHBOARD.md from the saved state
+python main.py --serve                  # open the dashboard website
 ```
 
 Running `python main.py` with no arguments does a full check, like GitHub Actions does. Without the Telegram
