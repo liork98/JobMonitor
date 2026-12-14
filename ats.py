@@ -3,11 +3,13 @@
 A "board" is a small dict that identifies where a company's jobs live, e.g.
     {"ats": "greenhouse", "id": "wizinc"}
     {"ats": "workday", "host": "nvidia.wd5.myworkdayjobs.com", "tenant": "nvidia", "site": "NVIDIAExternalCareerSite"}
+    {"ats": "page", "url": "https://example.com/careers"}   # company's own careers page, no ATS behind it
 """
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlparse, parse_qs
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlparse
 
 import requests
 
@@ -102,6 +104,69 @@ def fetch_workday(board):
     return jobs
 
 
+class _LinkParser(HTMLParser):
+    """Collects (href, text) for every <a> tag."""
+
+    def __init__(self):
+        super().__init__()
+        self.links, self._href, self._text, self._skip = [], None, [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self._href, self._text = dict(attrs).get("href"), []
+        elif tag in ("style", "script", "svg"):
+            self._skip += 1
+
+    def handle_data(self, data):
+        if self._href is not None and not self._skip:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ("style", "script", "svg"):
+            self._skip = max(0, self._skip - 1)
+        elif tag == "a" and self._href is not None:
+            self.links.append((self._href, " ".join(" ".join(self._text).split())))
+            self._href = None
+
+
+def page_links(html, base_url):
+    parser = _LinkParser()
+    parser.feed(html)
+    links = []
+    for href, text in parser.links:
+        if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")):
+            continue
+        links.append((urljoin(base_url, href).split("#")[0], text))
+    return links
+
+
+JOB_PATH_RE = re.compile(r"/(jobs?|positions?|openings?|vacanc(y|ies)|roles?|careers?)/[^/]+", re.I)
+NOT_A_JOB_RE = re.compile(r"/(category|tag|department|team|location|page|blog|news|benefits|culture|life)/|"
+                          r"\.(pdf|png|jpe?g|svg)$", re.I)
+
+
+def _same_site(a, b):
+    host = lambda u: urlparse(u).netloc.lower().removeprefix("www.")
+    return host(a) == host(b)
+
+
+def job_links_on_page(html, page_url):
+    """Links on a company's own careers page that look like individual job postings."""
+    page_path = urlparse(page_url).path.rstrip("/")
+    jobs = {}
+    for url, text in page_links(html, page_url):
+        path = urlparse(url).path.rstrip("/")
+        if (_same_site(url, page_url) and path != page_path and JOB_PATH_RE.search(path)
+                and not NOT_A_JOB_RE.search(url) and len(path) > len(page_path)):
+            title = text or path.rsplit("/", 1)[-1].replace("-", " ").title()
+            jobs.setdefault(url.split("?")[0], _job(url.split("?")[0], title, None, url))
+    return list(jobs.values())
+
+
+def fetch_page(board):
+    return job_links_on_page(_request("GET", board["url"]).text, board["url"])
+
+
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
     "lever": fetch_lever,
@@ -111,6 +176,7 @@ FETCHERS = {
     "smartrecruiters": fetch_smartrecruiters,
     "comeet": fetch_comeet,
     "workday": fetch_workday,
+    "page": fetch_page,
 }
 
 
@@ -137,6 +203,8 @@ def board_url(board):
         return board.get("page") or f"https://www.comeet.com/jobs/{board['uid']}"
     if ats == "workday":
         return f"https://{board['host']}/{board['site']}"
+    if ats == "page":
+        return board["url"]
     return ""
 
 
@@ -195,15 +263,61 @@ def board_from_text(text):
     return None
 
 
-def board_from_url(url):
-    """Resolve a URL: either a direct ATS link, or a company careers page that links/embeds one."""
+CAREERS_LINK_RE = re.compile(r"career|jobs?\b|join|hiring|open.?(positions|roles)|work.?with.?us|vacanc", re.I)
+
+
+def _careers_links(html, url):
+    """Same-site links on a page that look like they lead to careers / open-positions pages."""
+    found = []
+    for link, text in page_links(html, url):
+        if _same_site(link, url) and link.rstrip("/") != url.rstrip("/") and (
+                CAREERS_LINK_RE.search(urlparse(link).path) or CAREERS_LINK_RE.search(text)):
+            found.append(link)
+    return list(dict.fromkeys(found))
+
+
+def _board_mentioned(html, url):
+    """The page names an ATS (e.g. '"source":"ashby"') without linking to it: try the site's domain as the slug."""
+    domain = urlparse(url).netloc.lower().removeprefix("www.")
+    slugs = list(dict.fromkeys([domain, domain.split(".")[0], domain.replace(".", "")]))
+    text = html.lower()
+    for ats in PROBE_ORDER:
+        if ats not in text:
+            continue
+        for slug in slugs:
+            result = _probe(ats, slug)
+            if result and result[1] > 0:
+                return result[0]
+    return None
+
+
+def board_from_url(url, depth=1):
+    """Resolve a URL: a direct ATS link, or a company page that links/embeds a job board.
+
+    Follows careers-looking links up to `depth` levels (homepage -> careers -> open positions). If no ATS
+    is behind it, falls back to watching the job links on the company's own careers page.
+    """
     board = board_from_text(url)
     if board:
         return board
-    board = board_from_text(_request("GET", url).text)
-    if not board:
-        raise LookupError(f"no supported job board found on {url}")
-    return board
+    resp = _request("GET", url)
+    url, html = resp.url, resp.text
+    board = board_from_text(html)
+    if board:
+        return board
+    board = _board_mentioned(html, url)
+    if board:
+        return board
+    if job_links_on_page(html, url):
+        return {"ats": "page", "url": url}
+    if depth > 0:
+        for link in _careers_links(html, url)[:6]:
+            try:
+                return board_from_url(link, depth - 1)
+            except (LookupError, requests.RequestException):
+                continue
+    raise LookupError(f"no job listings found on {url} (if the page loads jobs with JavaScript, "
+                      f"open a job there and send the link of its 'all jobs' page)")
 
 
 # ---------------------------------------------------------------- detection from a name
@@ -220,7 +334,8 @@ def slug_candidates(name):
     tlds = {"com", "io", "ai", "co", "il", "net", "org", "inc", "ltd"}
     core = [w for w in words if w not in tlds] or words
     joined, full = "".join(core), "".join(words)
-    candidates = [full, joined, "-".join(core), "_".join(core)]
+    dotted = re.sub(r"[^a-z0-9.]", "", name.lower())  # e.g. Ashby's "monday.com"
+    candidates = [full, joined, "-".join(core), "_".join(core), dotted]
     candidates += [joined + s for s in ("inc", "hq", "io", "ai", "careers", "jobs", "ltd", "com")]
     return list(dict.fromkeys(c for c in candidates if c))
 
@@ -244,11 +359,14 @@ def _probe(ats, slug):
 
 
 def detect_by_name(name):
-    """Guess the company's board slug and probe the public ATS APIs. Returns (board, job_count)."""
+    """Probe the public ATS APIs with guessed board slugs, then fall back to the company's website.
+
+    Returns (board, job_count).
+    """
     slugs = slug_candidates(name)
     # Workable/Recruitee rate-limit aggressively, so only try them with the plain name guesses.
     tasks = [(ats, slug) for i, slug in enumerate(slugs) for ats in PROBE_ORDER
-             if i < 4 or ats in ("greenhouse", "lever", "ashby")]
+             if i < 5 or ats in ("greenhouse", "lever", "ashby")]
     with ThreadPoolExecutor(max_workers=5) as pool:
         results = list(pool.map(lambda t: _probe(*t), tasks))
 
@@ -260,17 +378,51 @@ def detect_by_name(name):
         board, count, board_name = result
         name_matches = bool(board_name) and (_norm(board_name).startswith(target) or target.startswith(_norm(board_name)))
         # Suffixed guesses like "wizinc" only count as trustworthy when the board's own name matches.
-        trusted = name_matches or slugs.index(slug) < 4
+        trusted = name_matches or slugs.index(slug) < 5
         # Companies often leave a stale, near-empty board behind when they switch ATS: prefer the busy one.
         score = (count > 0, trusted, count, -slugs.index(slug), -PROBE_ORDER.index(ats))
         hits.append((score, board, count))
-    if not hits:
-        raise LookupError(f"couldn't find a job board for '{name}'. Supported by name: "
-                          f"{', '.join(PROBE_ORDER)}. For Comeet/Workday/others add a careers link: "
-                          f"/add {name} https://...")
     hits.sort(key=lambda h: h[0], reverse=True)
-    _, board, count = hits[0]
-    return board, count
+    if hits and hits[0][0][:2] == (True, True):  # a trusted board with open jobs
+        return hits[0][1], hits[0][2]
+
+    # No convincing ATS board under the company's name: look on the company's own website instead.
+    board = detect_by_website(name)
+    if board:
+        return board, len(fetch_jobs(board))
+    if hits:
+        return hits[0][1], hits[0][2]
+    raise LookupError(f"couldn't find a job board or website for '{name}'. "
+                      f"Send the careers page link: /add {name} https://...")
+
+
+def website_candidates(name):
+    """Likely homepages for a company name: 'monday.com' as-is, otherwise immunai.com / .io / .ai / ..."""
+    words = re.findall(r"[a-z0-9-]+(?:\.[a-z]{2,})+", name.lower())
+    if words:
+        return [f"https://{words[0]}", f"https://www.{words[0]}"]
+    core = [w for w in re.findall(r"[a-z0-9]+", name.lower()) if w not in {"inc", "ltd"}]
+    bases = list(dict.fromkeys(["".join(core), "-".join(core)]))
+    return [f"https://{b}.{tld}" for b in bases for tld in ("com", "io", "ai", "co", "co.il", "tech", "dev")]
+
+
+def detect_by_website(name):
+    """Find the company's website, check it's really theirs, and look for its careers page."""
+    for site in website_candidates(name):
+        try:
+            resp = _request("GET", site)
+        except requests.RequestException:
+            continue
+        if _norm(name) not in _norm(resp.text[:300_000]):
+            continue  # domain exists but doesn't mention the company: probably not theirs
+        for page in [resp.url] + _careers_links(resp.text, resp.url)[:6]:
+            try:
+                return board_from_url(page, depth=1)
+            except (LookupError, requests.RequestException):
+                continue
+        raise LookupError(f"found {resp.url} but couldn't find its open positions. "
+                          f"Send the careers page link: /add {name} https://...")
+    return None
 
 
 def resolve(name, url=None):

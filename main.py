@@ -21,11 +21,12 @@ CHAT_ID = os.getenv("CHAT_ID")
 COMPANIES_FILE = "companies.txt"
 STATE_FILE = "state.json"
 FAILURE_ALERT_THRESHOLD = 3  # consecutive failed runs before warning in Telegram
+RETRY_UNRESOLVED_AFTER = 24 * 3600  # seconds before re-trying detection for a company that wasn't found
 
 HELP = (
     "Job Monitor commands:\n"
-    "/add <company> – track a company (board detected automatically)\n"
-    "/add <company> <careers link> – for Comeet, Workday, or if detection picks the wrong board\n"
+    "/add <company> – track a company (careers page found automatically)\n"
+    "/add <company> <careers link> – if detection picks the wrong page\n"
     "/remove <company> – stop tracking\n"
     "/list – show tracked companies"
 )
@@ -42,7 +43,7 @@ def telegram(method, **payload):
         if resp.status_code == 429:  # rate limited: Telegram tells us how long to wait
             time.sleep(data.get("parameters", {}).get("retry_after", 5) + 1)
             continue
-        if not data.get("ok"):
+        if not data.get("ok") and data.get("error_code") != 409:  # 409: webhook (worker/) handles commands
             print(f"Telegram {method} failed: {data}")
         return data
     return None
@@ -117,7 +118,10 @@ def save_state(state):
 # ---------------------------------------------------------------- telegram commands
 
 def process_commands(state):
-    """Apply /add, /remove, /list messages sent to the group since the last run."""
+    """Apply /add, /remove, /list messages sent to the group since the last run.
+
+    Only used when the Telegram webhook (worker/) isn't set up; otherwise the worker handles commands.
+    """
     if not (TELEGRAM_TOKEN and CHAT_ID):
         return
     data = telegram("getUpdates", offset=state["telegram_offset"], timeout=0, allowed_updates=["message"])
@@ -155,10 +159,11 @@ def process_commands(state):
 # ---------------------------------------------------------------- monitoring
 
 def resolve_new(state, companies):
-    """Detect boards for companies that are new, or whose line in companies.txt changed."""
+    """Detect boards for companies that are new, changed in companies.txt, or not found for a day."""
     for name, url in companies:
         entry = state["companies"].get(key(name))
-        if entry and entry.get("url") == url:
+        retry = bool(entry) and "error" in entry and time.time() - entry.get("error_at", 0) > RETRY_UNRESOLVED_AFTER
+        if entry and entry.get("url") == url and not retry:
             continue
         print(f"Resolving {name} ...")
         entry = {"name": name, "url": url, "seen": [], "failures": 0}
@@ -172,8 +177,11 @@ def resolve_new(state, companies):
                    f"{count} open roles right now; I'll alert on new ones from here on.\n"
                    f"Wrong board? Send: /add {name} <careers link>")
         except Exception as e:  # noqa: BLE001 - report any failure to the user rather than crash the run
-            entry["error"] = str(e)
-            notify(f"❌ Couldn't set up {name}: {e}")
+            entry["error"], entry["error_at"] = str(e), time.time()
+            if retry:
+                print(f"{name}: still not found: {e}")  # already reported once, don't repeat daily
+            else:
+                notify(f"❌ Couldn't set up {name}: {e}\nI'll keep retrying daily.")
 
 
 def check_jobs(state, companies):
@@ -220,6 +228,9 @@ def main():
         print("TELEGRAM_TOKEN / CHAT_ID not set: printing notifications instead of sending them.\n")
 
     state = load_state()
+    refresh = os.getenv("REFRESH", "").strip()  # set by the Telegram worker after /add: detect again
+    if refresh:
+        state["companies"].pop(key(refresh), None)
     process_commands(state)
     save_state(state)  # don't re-process commands if a later step crashes
 

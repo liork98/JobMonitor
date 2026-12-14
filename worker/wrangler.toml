@@ -1,0 +1,8 @@
+name = "job-monitor-bot"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+GITHUB_REPO = "liork98/JobMonitor"
+GITHUB_BRANCH = "master"
+WORKFLOW_FILE = "scraper.yml"
