@@ -43,7 +43,7 @@ def telegram(method, **payload):
         if resp.status_code == 429:  # rate limited: Telegram tells us how long to wait
             time.sleep(data.get("parameters", {}).get("retry_after", 5) + 1)
             continue
-        if not data.get("ok") and data.get("error_code") != 409:  # 409: webhook (worker/) handles commands
+        if not data.get("ok"):
             print(f"Telegram {method} failed: {data}")
         return data
     return None
@@ -118,10 +118,7 @@ def save_state(state):
 # ---------------------------------------------------------------- telegram commands
 
 def process_commands(state):
-    """Apply /add, /remove, /list messages sent to the group since the last run.
-
-    Only used when the Telegram webhook (worker/) isn't set up; otherwise the worker handles commands.
-    """
+    """Apply /add, /remove, /list messages sent to the group since the last run."""
     if not (TELEGRAM_TOKEN and CHAT_ID):
         return
     data = telegram("getUpdates", offset=state["telegram_offset"], timeout=0, allowed_updates=["message"])
@@ -228,9 +225,6 @@ def main():
         print("TELEGRAM_TOKEN / CHAT_ID not set: printing notifications instead of sending them.\n")
 
     state = load_state()
-    refresh = os.getenv("REFRESH", "").strip()  # set by the Telegram worker after /add: detect again
-    if refresh:
-        state["companies"].pop(key(refresh), None)
     process_commands(state)
     save_state(state)  # don't re-process commands if a later step crashes
 

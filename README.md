@@ -1,7 +1,7 @@
 # Job Monitor
 
 Sends a Telegram message to your group as soon as a company you follow posts a new position.
-It runs on GitHub Actions every hour.
+It runs on GitHub Actions every 30 minutes.
 
 ## Adding companies
 
@@ -14,8 +14,8 @@ It runs on GitHub Actions every hour.
 | `/remove Wiz` | Stops tracking Wiz. |
 | `/list` | Shows the companies being tracked. |
 
-With the Telegram bot set up (see below), the bot replies right away. About a minute later it confirms which
-careers page it found. Without the bot, commands are applied on the next hourly run.
+Commands are applied on the next run, within about 30 minutes. The bot then replies with the careers page it
+found, or asks for a link.
 
 **From GitHub.** Edit `companies.txt` and add one company name per line.
 
@@ -40,31 +40,6 @@ are announced. If a company's board fails 3 runs in a row, you'll get a warning 
 
 1. Add the repository secrets `TELEGRAM_TOKEN` (from @BotFather) and `CHAT_ID` (the group's ID).
 2. Add the bot to the group.
-
-### Instant replies (optional, free)
-
-The `worker/` folder is a small Cloudflare Worker that receives the group's commands. It replies immediately,
-edits `companies.txt` and starts the workflow.
-
-1. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for this repository
-   only, with permissions **Contents: Read and write** and **Actions: Read and write**.
-2. Deploy the worker. A free Cloudflare account is enough:
-   ```
-   cd worker
-   npx wrangler login
-   npx wrangler deploy
-   npx wrangler secret put TELEGRAM_TOKEN
-   npx wrangler secret put CHAT_ID
-   npx wrangler secret put GITHUB_TOKEN     # the token from step 1
-   npx wrangler secret put WEBHOOK_SECRET   # any random string, e.g. from: openssl rand -hex 20
-   ```
-3. Point the bot at the worker, using the URL that `wrangler deploy` printed:
-   ```
-   curl "https://api.telegram.org/bot<TELEGRAM_TOKEN>/setWebhook" \
-        -d url=<WORKER_URL> -d secret_token=<WEBHOOK_SECRET>
-   ```
-
-To go back to hourly command polling, call `deleteWebhook` on the bot.
 
 To test detection locally:
 
