@@ -6,3 +6,4 @@
 # You can also manage this list from the Telegram group: /add, /remove, /list
 AppsFlyer
 Wiz
+phaseV
