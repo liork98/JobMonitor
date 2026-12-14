@@ -7,6 +7,7 @@ for each one is detected automatically and cached in state.json.
     python main.py --check "Wiz"    # test detection for a company locally, no Telegram, no state change
     python main.py --serve          # open the dashboard website at http://localhost:8000
 """
+import html
 import json
 import os
 import re
@@ -27,12 +28,13 @@ RETRY_UNRESOLVED_AFTER = 24 * 3600  # seconds before re-trying detection for a c
 RECENT_DAYS = 30  # how long new roles stay in the dashboard's "recently posted" log
 
 HELP = (
-    "Job Monitor commands:\n"
-    "/add <company> – track a company (careers page found automatically)\n"
-    "/add <company> <careers link> – if detection picks the wrong page\n"
-    "/remove <company> – stop tracking\n"
-    "/list – show tracked companies"
+    "🤖 <b>Job Monitor</b>\n\n"
+    "➕ /add Wiz – start tracking a company\n"
+    "🔗 /add Wiz https://… – use a specific careers page\n"
+    "➖ /remove Wiz – stop tracking\n"
+    "📋 /list – see what's tracked"
 )
+MAX_MESSAGE = 3800  # Telegram's limit is 4096 characters
 
 
 # ---------------------------------------------------------------- telegram
@@ -53,10 +55,40 @@ def telegram(method, **payload):
 
 
 def notify(text):
-    print(text, end="\n\n")
+    """Send an HTML-formatted message to the group (escape user/web text with esc())."""
+    print(html.unescape(re.sub(r"<[^>]+>", "", text)), end="\n\n")
     if TELEGRAM_TOKEN and CHAT_ID:
-        telegram("sendMessage", chat_id=CHAT_ID, text=text, disable_web_page_preview=True)
+        telegram("sendMessage", chat_id=CHAT_ID, text=text, parse_mode="HTML", disable_web_page_preview=True)
         time.sleep(1)  # stay under Telegram's group rate limit (20 msgs/min)
+
+
+def esc(text):
+    return html.escape(str(text or ""), quote=True)
+
+
+def job_link(job):
+    return f'<a href="{esc(job["url"])}">{esc(job["title"])}</a>'
+
+
+def has_location(job):
+    return job.get("location") and job["location"] != "N/A"
+
+
+def notify_new_jobs(company, jobs):
+    """One message per company: a single role gets its own card, several are listed together."""
+    if len(jobs) == 1:
+        job = jobs[0]
+        notify(f"🆕 <b>{esc(company)}</b>\n{job_link(job)}" + (f"\n📍 {esc(job['location'])}" if has_location(job) else ""))
+        return
+    header = f"🆕 <b>{esc(company)}</b> · {len(jobs)} new roles"
+    message = header
+    for job in jobs:
+        line = f"\n• {job_link(job)}" + (f" · 📍 {esc(job['location'])}" if has_location(job) else "")
+        if len(message) + len(line) > MAX_MESSAGE:
+            notify(message)
+            message = header + " (cont.)"
+        message += line
+    notify(message)
 
 
 # ---------------------------------------------------------------- companies file
@@ -145,14 +177,20 @@ def process_commands(state):
         elif command == "remove" and arg:
             removed = remove_company(arg)
             state["companies"].pop(key(arg), None)
-            notify(f"🗑 Stopped tracking {arg}" if removed else f"'{arg}' isn't in the list. Send /list to see names.")
+            notify(f"🗑 Removed <b>{esc(arg)}</b>" if removed else f"🤷 <b>{esc(arg)}</b> isn't on the list")
         elif command == "list":
             lines = []
             for name, url in load_companies():
                 entry = state["companies"].get(key(name), {})
-                status = entry.get("board", {}).get("ats") or ("❌ not found" if entry.get("error") else "⏳ pending")
-                lines.append(f"• {name} – {status}")
-            notify("Tracked companies:\n" + ("\n".join(lines) or "(none yet)"))
+                if entry.get("error"):
+                    lines.append(f"❌ {esc(name)} · not found")
+                elif entry.get("board"):
+                    roles = f" · {len(entry['jobs'])} roles" if entry.get("jobs") is not None else ""
+                    lines.append(f"✅ {esc(name)}{roles}")
+                else:
+                    lines.append(f"⏳ {esc(name)} · setting up")
+            notify(f"📋 <b>Tracking {len(lines)} companies</b>\n\n" + "\n".join(lines) if lines
+                   else "📋 No companies yet. Add one with /add")
         elif command in ("help", "start", "add", "remove"):
             notify(HELP)
 
@@ -173,16 +211,16 @@ def resolve_new(state, companies):
             board, count = ats.resolve(name, url)
             entry["board"] = board
             entry["seeding"] = True
-            notify(f"✅ Now tracking {name}\n"
-                   f"Board: {board['ats']} – {ats.board_url(board)}\n"
-                   f"{count} open roles right now; I'll alert on new ones from here on.\n"
-                   f"Wrong board? Send: /add {name} <careers link>")
+            source = ats.ATS_NAMES.get(board["ats"], board["ats"])
+            notify(f"✅ Now tracking <b>{esc(name)}</b>\n"
+                   f'💼 {count} open roles · <a href="{esc(ats.board_url(board))}">{esc(source)}</a>')
         except Exception as e:  # noqa: BLE001 - report any failure to the user rather than crash the run
             entry["error"], entry["error_at"] = str(e), time.time()
             if retry:
                 print(f"{name}: still not found: {e}")  # already reported once, don't repeat daily
             else:
-                notify(f"❌ Couldn't set up {name}: {e}\nI'll keep retrying daily.")
+                notify(f"❌ Couldn't find <b>{esc(name)}</b>'s careers page\n"
+                       f"👉 Send the link: /add {esc(name)} https://…")
 
 
 def check_jobs(state, companies):
@@ -197,11 +235,11 @@ def check_jobs(state, companies):
             entry["failures"] = entry.get("failures", 0) + 1
             print(f"{name}: fetch failed ({entry['failures']}x): {e}")
             if entry["failures"] == FAILURE_ALERT_THRESHOLD:
-                notify(f"⚠️ {name}: couldn't read jobs for {FAILURE_ALERT_THRESHOLD} runs in a row ({e}).\n"
-                       f"If their careers page moved, send: /add {name} <careers link>")
+                notify(f"⚠️ <b>{esc(name)}</b>'s careers page isn't responding\n"
+                       f"👉 If it moved: /add {esc(name)} https://…")
             continue
         if entry.get("failures", 0) >= FAILURE_ALERT_THRESHOLD:
-            notify(f"✅ {name}: job board is reachable again")
+            notify(f"✅ <b>{esc(name)}</b> is back online")
         entry["failures"] = 0
         now = time.time()
         entry["checked_at"] = now
@@ -213,9 +251,9 @@ def check_jobs(state, companies):
         if seeding:
             print(f"{name}: {len(jobs)} jobs, recorded as already seen")
         else:
-            for job in new_jobs:
-                notify(f"🚨 New role at {name}: {job['title']}\n📍 {job['location']}\n🔗 {job['url']}")
-                state["recent"].append({**job, "company": name, "found_at": now})
+            if new_jobs:
+                notify_new_jobs(name, new_jobs)
+            state["recent"] += [{**job, "company": name, "found_at": now} for job in new_jobs]
             print(f"{name}: {len(jobs)} jobs, {len(new_jobs)} new")
         entry["seen"] = sorted(seen | {j["id"] for j in jobs})
 

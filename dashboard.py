@@ -21,12 +21,6 @@ PULL_EVERY = 5 * 60  # seconds
 RUN_MINUTES = (7, 37)  # keep in sync with the cron schedule in .github/workflows/scraper.yml
 WEEK = 7 * 86400
 
-ATS_NAMES = {
-    "greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "workable": "Workable",
-    "recruitee": "Recruitee", "smartrecruiters": "SmartRecruiters", "comeet": "Comeet",
-    "workday": "Workday", "page": "Careers page",
-}
-
 sync = {"pulled_at": None, "error": None}
 sync_lock = threading.Lock()
 
@@ -107,7 +101,7 @@ def build_data():
             "status": _status(entry),
             "error": entry.get("error"),
             "failures": entry.get("failures", 0),
-            "source": ATS_NAMES.get(board["ats"], board["ats"]) if board else None,
+            "source": ats.ATS_NAMES.get(board["ats"], board["ats"]) if board else None,
             "board_url": ats.board_url(board) if board else None,
             "checked_at": entry.get("checked_at"),
             "open": len(jobs) if jobs is not None else None,

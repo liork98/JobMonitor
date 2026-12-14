@@ -167,6 +167,12 @@ def fetch_page(board):
     return job_links_on_page(_request("GET", board["url"]).text, board["url"])
 
 
+ATS_NAMES = {
+    "greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "workable": "Workable",
+    "recruitee": "Recruitee", "smartrecruiters": "SmartRecruiters", "comeet": "Comeet",
+    "workday": "Workday", "page": "Careers page",
+}
+
 FETCHERS = {
     "greenhouse": fetch_greenhouse,
     "lever": fetch_lever,
