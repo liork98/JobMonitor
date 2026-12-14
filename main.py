@@ -1,69 +1,236 @@
-import requests, json, os
+"""Job Monitor: notify a Telegram group when tracked companies post new positions.
+
+Companies are listed by name in companies.txt (or added from Telegram with /add); the job board
+for each one is detected automatically and cached in state.json.
+
+    python main.py                  # one monitoring run (what GitHub Actions does)
+    python main.py --check "Wiz"    # test detection for a company locally, no Telegram, no state change
+"""
+import json
+import os
+import re
+import sys
+import time
+
+import requests
+
+import ats
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
-STATE_FILE = "seen_jobs.json"
-CONFIG_FILE = "companies.json"
+COMPANIES_FILE = "companies.txt"
+STATE_FILE = "state.json"
+FAILURE_ALERT_THRESHOLD = 3  # consecutive failed runs before warning in Telegram
 
-# 1. Load seen jobs
-if os.path.exists(STATE_FILE):
-    with open(STATE_FILE, "r") as f:
-        seen_jobs = set(json.load(f))
-else:
-    seen_jobs = set()
+HELP = (
+    "Job Monitor commands:\n"
+    "/add <company> – track a company (board detected automatically)\n"
+    "/add <company> <careers link> – for Comeet, Workday, or if detection picks the wrong board\n"
+    "/remove <company> – stop tracking\n"
+    "/list – show tracked companies"
+)
 
-# 2. Load the list of companies
-if os.path.exists(CONFIG_FILE):
-    with open(CONFIG_FILE, "r") as f:
-        companies = json.load(f)
-else:
-    print(f"Error: {CONFIG_FILE} not found!")
-    exit(1)
 
-current_jobs = []
+# ---------------------------------------------------------------- telegram
 
-# 3. Fetch jobs dynamically based on the ATS type
-for company in companies:
-    name = company["name"]
-    company_id = company["id"]
-    ats = company["ats"]
+def telegram(method, **payload):
+    if not TELEGRAM_TOKEN:
+        return None
+    for _ in range(3):
+        resp = requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}", json=payload, timeout=30)
+        data = resp.json()
+        if resp.status_code == 429:  # rate limited: Telegram tells us how long to wait
+            time.sleep(data.get("parameters", {}).get("retry_after", 5) + 1)
+            continue
+        if not data.get("ok"):
+            print(f"Telegram {method} failed: {data}")
+        return data
+    return None
 
-    if ats == "greenhouse":
-        resp = requests.get(f"https://boards-api.greenhouse.io/v1/boards/{company_id}/jobs")
-        if resp.status_code == 200:
-            for job in resp.json().get("jobs", []):
-                current_jobs.append({
-                    "id": str(job["id"]),
-                    "title": f"[{name.upper()}] {job['title']}",
-                    "location": job.get("location", {}).get("name", "N/A"),
-                    "url": job["absolute_url"]
-                })
 
-    elif ats == "comeet":
-        resp = requests.get(f"https://www.comeet.co/careers-api/2.0/company/{company_id}/positions")
-        if resp.status_code == 200:
-            for job in resp.json():
-                current_jobs.append({
-                    "id": job["uid"],
-                    "title": f"[{name.upper()}] {job['name']}",
-                    "location": job.get("location", {}).get("name", "N/A"),
-                    "url": job.get("url_active_page", job.get("url_comeet_hosted_page", "No URL provided"))
-                })
+def notify(text):
+    print(text, end="\n\n")
+    if TELEGRAM_TOKEN and CHAT_ID:
+        telegram("sendMessage", chat_id=CHAT_ID, text=text, disable_web_page_preview=True)
+        time.sleep(1)  # stay under Telegram's group rate limit (20 msgs/min)
 
-# 4. Compare and Notify
-new_discoveries = False
-for job in current_jobs:
-    if job["id"] not in seen_jobs:
-        msg = f"🚨 New Role: {job['title']}\n📍 {job['location']}\n🔗 {job['url']}"
 
-        requests.post(
-            f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
-            json={"chat_id": CHAT_ID, "text": msg}
-        )
-        seen_jobs.add(job["id"])
-        new_discoveries = True
+# ---------------------------------------------------------------- companies file
 
-# 5. Save state
-if new_discoveries:
+def parse_line(line):
+    """'Name' or 'Name | https://careers-link' -> (name, url or None)."""
+    line = re.sub(r"(^|\s)#.*$", "", line).strip()  # comments; a '#' inside a URL is kept
+    if not line:
+        return None
+    if "|" in line:
+        name, url = (p.strip() for p in line.split("|", 1))
+        return name, url or None
+    m = re.match(r"(.+?)\s+(https?://\S+)$", line)
+    return (m.group(1).strip(), m.group(2)) if m else (line, None)
+
+
+def load_companies():
+    if not os.path.exists(COMPANIES_FILE):
+        return []
+    with open(COMPANIES_FILE) as f:
+        return [c for c in map(parse_line, f) if c]
+
+
+def key(name):
+    return name.strip().lower()
+
+
+def add_company(name, url):
+    lines = open(COMPANIES_FILE).read().splitlines() if os.path.exists(COMPANIES_FILE) else []
+    lines = [l for l in lines if not (parse_line(l) and key(parse_line(l)[0]) == key(name))]
+    lines.append(f"{name} | {url}" if url else name)
+    with open(COMPANIES_FILE, "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def remove_company(name):
+    lines = open(COMPANIES_FILE).read().splitlines() if os.path.exists(COMPANIES_FILE) else []
+    kept = [l for l in lines if not (parse_line(l) and key(parse_line(l)[0]) == key(name))]
+    with open(COMPANIES_FILE, "w") as f:
+        f.write("\n".join(kept) + "\n")
+    return len(kept) != len(lines)
+
+
+# ---------------------------------------------------------------- state
+
+def load_state():
+    state = {}
+    if os.path.exists(STATE_FILE):
+        with open(STATE_FILE) as f:
+            state = json.load(f)
+    state.setdefault("telegram_offset", 0)
+    state.setdefault("companies", {})  # key -> {name, url, board, error, seen, failures}
+    return state
+
+
+def save_state(state):
     with open(STATE_FILE, "w") as f:
-        json.dump(list(seen_jobs), f)
+        json.dump(state, f, indent=1, sort_keys=True)
+        f.write("\n")
+
+
+# ---------------------------------------------------------------- telegram commands
+
+def process_commands(state):
+    """Apply /add, /remove, /list messages sent to the group since the last run."""
+    if not (TELEGRAM_TOKEN and CHAT_ID):
+        return
+    data = telegram("getUpdates", offset=state["telegram_offset"], timeout=0, allowed_updates=["message"])
+    for update in (data or {}).get("result", []):
+        state["telegram_offset"] = update["update_id"] + 1
+        msg = update.get("message") or {}
+        if str(msg.get("chat", {}).get("id")) != str(CHAT_ID):
+            continue  # only accept commands from our own group
+        text = (msg.get("text") or "").strip()
+        m = re.match(r"^/(\w+)(?:@\w+)?\s*(.*)$", text, re.S)
+        if not m:
+            continue
+        command, arg = m.group(1).lower(), m.group(2).strip()
+
+        if command == "add" and arg:
+            name, url = parse_line(arg)
+            add_company(name, url)
+            state["companies"].pop(key(name), None)  # force fresh detection
+            print(f"Telegram: add {name} {url or ''}")
+        elif command == "remove" and arg:
+            removed = remove_company(arg)
+            state["companies"].pop(key(arg), None)
+            notify(f"🗑 Stopped tracking {arg}" if removed else f"'{arg}' isn't in the list. Send /list to see names.")
+        elif command == "list":
+            lines = []
+            for name, url in load_companies():
+                entry = state["companies"].get(key(name), {})
+                status = entry.get("board", {}).get("ats") or ("❌ not found" if entry.get("error") else "⏳ pending")
+                lines.append(f"• {name} – {status}")
+            notify("Tracked companies:\n" + ("\n".join(lines) or "(none yet)"))
+        elif command in ("help", "start", "add", "remove"):
+            notify(HELP)
+
+
+# ---------------------------------------------------------------- monitoring
+
+def resolve_new(state, companies):
+    """Detect boards for companies that are new, or whose line in companies.txt changed."""
+    for name, url in companies:
+        entry = state["companies"].get(key(name))
+        if entry and entry.get("url") == url:
+            continue
+        print(f"Resolving {name} ...")
+        entry = {"name": name, "url": url, "seen": [], "failures": 0}
+        state["companies"][key(name)] = entry
+        try:
+            board, count = ats.resolve(name, url)
+            entry["board"] = board
+            entry["seeding"] = True
+            notify(f"✅ Now tracking {name}\n"
+                   f"Board: {board['ats']} – {ats.board_url(board)}\n"
+                   f"{count} open roles right now; I'll alert on new ones from here on.\n"
+                   f"Wrong board? Send: /add {name} <careers link>")
+        except Exception as e:  # noqa: BLE001 - report any failure to the user rather than crash the run
+            entry["error"] = str(e)
+            notify(f"❌ Couldn't set up {name}: {e}")
+
+
+def check_jobs(state, companies):
+    for name, _ in companies:
+        entry = state["companies"].get(key(name), {})
+        board = entry.get("board")
+        if not board:
+            continue
+        try:
+            jobs = ats.fetch_jobs(board)
+        except Exception as e:  # noqa: BLE001
+            entry["failures"] = entry.get("failures", 0) + 1
+            print(f"{name}: fetch failed ({entry['failures']}x): {e}")
+            if entry["failures"] == FAILURE_ALERT_THRESHOLD:
+                notify(f"⚠️ {name}: couldn't read jobs for {FAILURE_ALERT_THRESHOLD} runs in a row ({e}).\n"
+                       f"If their careers page moved, send: /add {name} <careers link>")
+            continue
+        if entry.get("failures", 0) >= FAILURE_ALERT_THRESHOLD:
+            notify(f"✅ {name}: job board is reachable again")
+        entry["failures"] = 0
+
+        seen = set(entry.get("seen", []))
+        new_jobs = [j for j in jobs if j["id"] not in seen]
+        # First run for a company: remember its existing jobs without spamming the group.
+        if entry.pop("seeding", False):
+            print(f"{name}: {len(jobs)} jobs, recorded as already seen")
+        else:
+            for job in new_jobs:
+                notify(f"🚨 New role at {name}: {job['title']}\n📍 {job['location']}\n🔗 {job['url']}")
+            print(f"{name}: {len(jobs)} jobs, {len(new_jobs)} new")
+        entry["seen"] = sorted(seen | {j["id"] for j in jobs})
+
+
+def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        name, url = parse_line(sys.argv[2])
+        board, count = ats.resolve(name, url)
+        print(f"{name}: {board['ats']} {ats.board_url(board)} ({count} open roles)\n{json.dumps(board)}")
+        for job in ats.fetch_jobs(board)[:5]:
+            print(f"  - {job['title']} | {job['location']} | {job['url']}")
+        return
+
+    if not (TELEGRAM_TOKEN and CHAT_ID):
+        print("TELEGRAM_TOKEN / CHAT_ID not set: printing notifications instead of sending them.\n")
+
+    state = load_state()
+    process_commands(state)
+    save_state(state)  # don't re-process commands if a later step crashes
+
+    companies = load_companies()
+    current = {key(n) for n, _ in companies}
+    state["companies"] = {k: v for k, v in state["companies"].items() if k in current}
+
+    resolve_new(state, companies)
+    check_jobs(state, companies)
+    save_state(state)
+
+
+if __name__ == "__main__":
+    main()

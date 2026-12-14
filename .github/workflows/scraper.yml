@@ -2,15 +2,19 @@ name: Job Monitor Scraper
 
 on:
   schedule:
-    # Runs every 6 hours. You can adjust this cron syntax if you want it more/less frequent.
-    - cron: '0 */2 * * *'
-  workflow_dispatch: # This line adds a "Run workflow" button so you can test it manually!
+    # Every hour. Telegram commands (/add, /remove, /list) are also picked up on each run.
+    - cron: '0 * * * *'
+  workflow_dispatch: # "Run workflow" button for manual runs
+
+concurrency:
+  group: job-monitor
+  cancel-in-progress: false
 
 jobs:
   scrape:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # Crucial: Allows the action to commit the seen_jobs.json file back to your repo
+      contents: write # lets the action commit state.json / companies.txt back to the repo
 
     steps:
       - name: Checkout repository
@@ -19,22 +23,24 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install requests
+        run: pip install -r requirements.txt
 
       - name: Run scraper
         env:
-          # This pulls the secrets you just saved in GitHub settings1
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
         run: python main.py
 
-      - name: Commit and push state file
+      - name: Commit and push state
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add seen_jobs.json
-          # This command ensures it only commits if new jobs were actually found and added to the JSON
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update seen jobs state" && git push)
+          git add state.json companies.txt
+          if ! git diff --staged --quiet; then
+            git commit -m "Update job monitor state"
+            git pull --rebase
+            git push
+          fi
