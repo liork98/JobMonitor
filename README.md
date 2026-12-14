@@ -3,6 +3,9 @@
 Sends a Telegram message to your group as soon as a company you follow posts a new position.
 It runs on GitHub Actions every 30 minutes.
 
+**📊 [Open the dashboard](DASHBOARD.md)** to see tracked companies, open roles, and what's new. It's regenerated
+on every run, and `/list` in Telegram links to it too.
+
 ## Adding companies
 
 **From Telegram.** Send any of these in the group:

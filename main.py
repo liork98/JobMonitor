@@ -15,6 +15,7 @@ import time
 import requests
 
 import ats
+import dashboard
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
@@ -22,6 +23,7 @@ COMPANIES_FILE = "companies.txt"
 STATE_FILE = "state.json"
 FAILURE_ALERT_THRESHOLD = 3  # consecutive failed runs before warning in Telegram
 RETRY_UNRESOLVED_AFTER = 24 * 3600  # seconds before re-trying detection for a company that wasn't found
+RECENT_DAYS = 30  # how long new roles stay in the dashboard's "recently posted" log
 
 HELP = (
     "Job Monitor commands:\n"
@@ -105,7 +107,8 @@ def load_state():
         with open(STATE_FILE) as f:
             state = json.load(f)
     state.setdefault("telegram_offset", 0)
-    state.setdefault("companies", {})  # key -> {name, url, board, error, seen, failures}
+    state.setdefault("companies", {})  # key -> {name, url, board, error, seen, jobs, failures, checked_at}
+    state.setdefault("recent", [])  # new roles announced in the last RECENT_DAYS days
     return state
 
 
@@ -148,7 +151,7 @@ def process_commands(state):
                 entry = state["companies"].get(key(name), {})
                 status = entry.get("board", {}).get("ats") or ("❌ not found" if entry.get("error") else "⏳ pending")
                 lines.append(f"• {name} – {status}")
-            notify("Tracked companies:\n" + ("\n".join(lines) or "(none yet)"))
+            notify("Tracked companies:\n" + ("\n".join(lines) or "(none yet)") + f"\n\n📊 Dashboard: {dashboard.url()}")
         elif command in ("help", "start", "add", "remove"):
             notify(HELP)
 
@@ -199,17 +202,26 @@ def check_jobs(state, companies):
         if entry.get("failures", 0) >= FAILURE_ALERT_THRESHOLD:
             notify(f"✅ {name}: job board is reachable again")
         entry["failures"] = 0
+        now = time.time()
+        entry["checked_at"] = now
 
         seen = set(entry.get("seen", []))
         new_jobs = [j for j in jobs if j["id"] not in seen]
         # First run for a company: remember its existing jobs without spamming the group.
-        if entry.pop("seeding", False):
+        seeding = entry.pop("seeding", False)
+        if seeding:
             print(f"{name}: {len(jobs)} jobs, recorded as already seen")
         else:
             for job in new_jobs:
                 notify(f"🚨 New role at {name}: {job['title']}\n📍 {job['location']}\n🔗 {job['url']}")
+                state["recent"].append({**job, "company": name, "found_at": now})
             print(f"{name}: {len(jobs)} jobs, {len(new_jobs)} new")
         entry["seen"] = sorted(seen | {j["id"] for j in jobs})
+
+        # Snapshot of currently open roles for the dashboard; first_seen is None for roles open before tracking.
+        first_seen = {j["id"]: j.get("first_seen") for j in entry.get("jobs", [])}
+        new_ids = set() if seeding else {j["id"] for j in new_jobs}
+        entry["jobs"] = [{**j, "first_seen": now if j["id"] in new_ids else first_seen.get(j["id"])} for j in jobs]
 
 
 def main():
@@ -234,7 +246,10 @@ def main():
 
     resolve_new(state, companies)
     check_jobs(state, companies)
+    state["recent"] = [j for j in state["recent"] if time.time() - j["found_at"] < RECENT_DAYS * 86400]
+    state["last_run"] = time.time()
     save_state(state)
+    dashboard.write(state, companies)
 
 
 if __name__ == "__main__":
