@@ -3,8 +3,41 @@
 Sends a Telegram message to your group as soon as a company you follow posts a new position.
 It runs on GitHub Actions every 30 minutes.
 
-**📊 [Open the dashboard](DASHBOARD.md)** to see tracked companies, open roles, and what's new. It's regenerated
-on every run, and `/list` in Telegram links to it too.
+**📊 [Open the dashboard](DASHBOARD.md)**
+
+## Dashboard
+
+[`DASHBOARD.md`](DASHBOARD.md) is a page in this repo that shows:
+
+- When the last check ran, and when the next one will.
+- Companies that need attention, such as one whose careers page wasn't found.
+- Every new role from the last 30 days, with links.
+- Each company's job board, open roles, and new roles this week.
+- All open roles per company, newest first.
+
+### Opening it
+
+Open [`DASHBOARD.md`](DASHBOARD.md) on GitHub, either on the website or in the GitHub mobile app. GitHub displays it
+as a formatted page that only people with access to this private repo can see. You can also send `/list` in the
+Telegram group: the reply includes a link to it.
+
+### Updating it
+
+You don't need to run anything. Every GitHub Actions run (every 30 minutes) checks for jobs, regenerates the
+dashboard and commits it.
+
+To refresh it right away, go to the **Actions** tab → **Job Monitor Scraper** → **Run workflow**. It updates
+about a minute later.
+
+### Viewing it on your computer
+
+```
+git pull                      # get the latest data from GitHub Actions
+python main.py --dashboard    # rebuild DASHBOARD.md from state.json (doesn't check jobs or send messages)
+```
+
+Then open `DASHBOARD.md` in any Markdown viewer, such as PyCharm's or VS Code's preview. You only need
+`--dashboard` after changing the dashboard's code: `git pull` alone already gets the latest version.
 
 ## Adding companies
 
@@ -44,8 +77,14 @@ are announced. If a company's board fails 3 runs in a row, you'll get a warning 
 1. Add the repository secrets `TELEGRAM_TOKEN` (from @BotFather) and `CHAT_ID` (the group's ID).
 2. Add the bot to the group.
 
-To test detection locally:
+## Running locally
 
 ```
-python main.py --check "Company Name"
+pip install -r requirements.txt
+python main.py --check "Company Name"   # test detection for a company: prints its job board and a few roles
+python main.py --dashboard              # rebuild DASHBOARD.md from the saved state
 ```
+
+Running `python main.py` with no arguments does a full check, like GitHub Actions does. Without the Telegram
+variables set, it prints alerts instead of sending them. Don't push the `state.json` it produces: the alerts
+it printed are marked as already sent.

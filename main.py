@@ -5,6 +5,7 @@ for each one is detected automatically and cached in state.json.
 
     python main.py                  # one monitoring run (what GitHub Actions does)
     python main.py --check "Wiz"    # test detection for a company locally, no Telegram, no state change
+    python main.py --dashboard      # rebuild DASHBOARD.md from state.json, without checking for jobs
 """
 import json
 import os
@@ -231,6 +232,11 @@ def main():
         print(f"{name}: {board['ats']} {ats.board_url(board)} ({count} open roles)\n{json.dumps(board)}")
         for job in ats.fetch_jobs(board)[:5]:
             print(f"  - {job['title']} | {job['location']} | {job['url']}")
+        return
+
+    if sys.argv[1:] == ["--dashboard"]:
+        dashboard.write(load_state(), load_companies())
+        print(f"Wrote {dashboard.DASHBOARD_FILE}")
         return
 
     if not (TELEGRAM_TOKEN and CHAT_ID):

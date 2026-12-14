@@ -76,13 +76,15 @@ def render(state, companies):
     open_roles = sum(len(e.get("jobs", [])) for _, e in entries)
     recent = sorted(state.get("recent", []), key=lambda j: j["found_at"], reverse=True)
     new_this_week = sum(1 for j in recent if now - j["found_at"] < WEEK)
-    last_run = state.get("last_run", now)
+    last_run = state.get("last_run")
+    checked = (f"**Last checked:** {_time(last_run, '%a %d %b, %H:%M')} (Israel time) · "
+               f"next check around {_next_run(last_run)}  " if last_run else
+               "**Last checked:** waiting for the first run (every 30 minutes)  ")
 
     out = [
         "# 📊 Job Monitor",
         "",
-        f"**Last checked:** {_time(last_run, '%a %d %b, %H:%M')} (Israel time) · "
-        f"next check around {_next_run(last_run)}  ",
+        checked,
         f"**{len(entries)}** companies · **{open_roles}** open roles · **{new_this_week}** new this week",
         "",
         "Manage companies in the Telegram group with `/add <company>`, `/remove <company>` and `/list`.",
