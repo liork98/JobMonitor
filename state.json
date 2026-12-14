@@ -58,6 +58,13 @@
    ],
    "url": null
   },
+  "immunai": {
+   "error": "couldn't find a job board for 'immunai'. Supported by name: greenhouse, lever, ashby, workable, recruitee. For Comeet/Workday/others add a careers link: /add immunai https://...",
+   "failures": 0,
+   "name": "immunai",
+   "seen": [],
+   "url": null
+  },
   "phasev": {
    "board": {
     "ats": "greenhouse",
@@ -176,5 +183,5 @@
    "url": null
   }
  },
- "telegram_offset": 309547850
+ "telegram_offset": 309547851
 }
