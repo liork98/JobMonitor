@@ -5,7 +5,7 @@
     "ats": "greenhouse",
     "id": "appsflyer"
    },
-   "checked_at": 1797341352.5006707,
+   "checked_at": 1797403612.1708515,
    "failures": 0,
    "jobs": [
     {
@@ -14,6 +14,13 @@
      "location": "Seoul",
      "title": "Account Executive",
      "url": "https://careers.appsflyer.com/jobs/position/8899536002?gh_jid=8899536002"
+    },
+    {
+     "first_seen": 1797403612.1708515,
+     "id": "8976741002",
+     "location": "United States",
+     "title": "Account Executive",
+     "url": "https://careers.appsflyer.com/jobs/position/8976741002?gh_jid=8976741002"
     },
     {
      "first_seen": null,
@@ -156,6 +163,13 @@
      "url": "https://careers.appsflyer.com/jobs/position/8509670002?gh_jid=8509670002"
     },
     {
+     "first_seen": 1797403612.1708515,
+     "id": "8987268002",
+     "location": "Paris",
+     "title": "Sales Development Representative- France & Southern Europe",
+     "url": "https://careers.appsflyer.com/jobs/position/8987268002?gh_jid=8987268002"
+    },
+    {
      "first_seen": null,
      "id": "8705357002",
      "location": "San Francisco",
@@ -276,17 +290,17 @@
     },
     {
      "first_seen": null,
-     "id": "8899415002",
-     "location": "Warsaw",
-     "title": "Senior Support Engineer",
-     "url": "https://careers.appsflyer.com/jobs/position/8899415002?gh_jid=8899415002"
-    },
-    {
-     "first_seen": null,
      "id": "8535473002",
      "location": "Herzliya",
      "title": "Senior Support Engineer",
      "url": "https://careers.appsflyer.com/jobs/position/8535473002?gh_jid=8535473002"
+    },
+    {
+     "first_seen": null,
+     "id": "8899415002",
+     "location": "Warsaw",
+     "title": "Senior Support Engineer",
+     "url": "https://careers.appsflyer.com/jobs/position/8899415002?gh_jid=8899415002"
     },
     {
      "first_seen": null,
@@ -385,9 +399,11 @@
     "8957960002",
     "8959744002",
     "8968052002",
+    "8976741002",
     "8984625002",
     "8984917002",
-    "8985231002"
+    "8985231002",
+    "8987268002"
    ],
    "url": null
   },
@@ -406,7 +422,7 @@
     "token": "7392B5615AB1CE42B5615AB328F039C81CE4",
     "uid": "37.009"
    },
-   "checked_at": 1797341355.201548,
+   "checked_at": 1797403615.8308616,
    "failures": 0,
    "jobs": [
     {
@@ -500,7 +516,7 @@
     "ats": "greenhouse",
     "id": "phasev"
    },
-   "checked_at": 1797341355.1828372,
+   "checked_at": 1797403615.1017025,
    "failures": 0,
    "jobs": [
     {
@@ -602,7 +618,7 @@
     "ats": "greenhouse",
     "id": "wizinc"
    },
-   "checked_at": 1797341353.850398,
+   "checked_at": 1797403613.6559222,
    "failures": 0,
    "jobs": [
     {
@@ -691,17 +707,17 @@
     },
     {
      "first_seen": null,
-     "id": "4615213006",
-     "location": "New York City",
-     "title": "Expert Backend Engineer",
-     "url": "https://www.wiz.io/careers/job/4615213006/:title?gh_jid=4615213006"
-    },
-    {
-     "first_seen": null,
      "id": "4615211006",
      "location": "Tel Aviv",
      "title": "Expert Backend Engineer",
      "url": "https://www.wiz.io/careers/job/4615211006/:title?gh_jid=4615211006"
+    },
+    {
+     "first_seen": null,
+     "id": "4615213006",
+     "location": "New York City",
+     "title": "Expert Backend Engineer",
+     "url": "https://www.wiz.io/careers/job/4615213006/:title?gh_jid=4615213006"
     },
     {
      "first_seen": null,
@@ -761,17 +777,17 @@
     },
     {
      "first_seen": null,
-     "id": "4690856006",
-     "location": "London, UK",
-     "title": "Incident Responder",
-     "url": "https://www.wiz.io/careers/job/4690856006/:title?gh_jid=4690856006"
-    },
-    {
-     "first_seen": null,
      "id": "4690860006",
      "location": "Tel Aviv",
      "title": "Incident Responder",
      "url": "https://www.wiz.io/careers/job/4690860006/:title?gh_jid=4690860006"
+    },
+    {
+     "first_seen": null,
+     "id": "4690856006",
+     "location": "London, UK",
+     "title": "Incident Responder",
+     "url": "https://www.wiz.io/careers/job/4690856006/:title?gh_jid=4690856006"
     },
     {
      "first_seen": null,
@@ -786,6 +802,13 @@
      "location": "Mumbai, India",
      "title": "Majors Account Executive - Conglomerates, West India",
      "url": "https://www.wiz.io/careers/job/4712673006/:title?gh_jid=4712673006"
+    },
+    {
+     "first_seen": 1797403613.6559222,
+     "id": "4734401006",
+     "location": "Bengaluru, India",
+     "title": "Majors Account Executive - South India",
+     "url": "https://www.wiz.io/careers/job/4734401006/:title?gh_jid=4734401006"
     },
     {
      "first_seen": null,
@@ -803,10 +826,10 @@
     },
     {
      "first_seen": null,
-     "id": "4733586006",
-     "location": "London, UK; Remote - United Kingdom",
+     "id": "4720621006",
+     "location": "Remote - Australia",
      "title": "Marketing Operations Manager",
-     "url": "https://www.wiz.io/careers/job/4733586006/:title?gh_jid=4733586006"
+     "url": "https://www.wiz.io/careers/job/4720621006/:title?gh_jid=4720621006"
     },
     {
      "first_seen": null,
@@ -817,10 +840,10 @@
     },
     {
      "first_seen": null,
-     "id": "4720621006",
-     "location": "Remote - Australia",
+     "id": "4733586006",
+     "location": "London, UK; Remote - United Kingdom",
      "title": "Marketing Operations Manager",
-     "url": "https://www.wiz.io/careers/job/4720621006/:title?gh_jid=4720621006"
+     "url": "https://www.wiz.io/careers/job/4733586006/:title?gh_jid=4733586006"
     },
     {
      "first_seen": null,
@@ -936,13 +959,6 @@
     },
     {
      "first_seen": null,
-     "id": "4704730006",
-     "location": "London, UK; Remote - United Kingdom",
-     "title": "Security Engineer - Product",
-     "url": "https://www.wiz.io/careers/job/4704730006/:title?gh_jid=4704730006"
-    },
-    {
-     "first_seen": null,
      "id": "4707178006",
      "location": "Paris, France; Remote - France",
      "title": "Security Engineer - Product",
@@ -968,6 +984,13 @@
      "location": "Amsterdam, Netherlands; Remote - Netherlands",
      "title": "Security Engineer - Product",
      "url": "https://www.wiz.io/careers/job/4707177006/:title?gh_jid=4707177006"
+    },
+    {
+     "first_seen": null,
+     "id": "4704730006",
+     "location": "London, UK; Remote - United Kingdom",
+     "title": "Security Engineer - Product",
+     "url": "https://www.wiz.io/careers/job/4704730006/:title?gh_jid=4704730006"
     },
     {
      "first_seen": null,
@@ -1083,17 +1106,17 @@
     },
     {
      "first_seen": null,
-     "id": "4682671006",
-     "location": "Remote - Japan",
-     "title": "Technical Account Manager",
-     "url": "https://www.wiz.io/careers/job/4682671006/:title?gh_jid=4682671006"
-    },
-    {
-     "first_seen": null,
      "id": "4732491006",
      "location": "Paris, France",
      "title": "Technical Account Manager",
      "url": "https://www.wiz.io/careers/job/4732491006/:title?gh_jid=4732491006"
+    },
+    {
+     "first_seen": null,
+     "id": "4682671006",
+     "location": "Remote - Japan",
+     "title": "Technical Account Manager",
+     "url": "https://www.wiz.io/careers/job/4682671006/:title?gh_jid=4682671006"
     },
     {
      "first_seen": null,
@@ -1251,13 +1274,14 @@
     "4733656006",
     "4734396006",
     "4734398006",
+    "4734401006",
     "4735492006",
     "4736123006"
    ],
    "url": null
   }
  },
- "last_run": 1797341355.2015781,
+ "last_run": 1797403615.8308992,
  "recent": [
   {
    "company": "AppsFlyer",
@@ -1274,6 +1298,30 @@
    "location": "Delhi, India",
    "title": "Sr. Solutions Engineer - North India",
    "url": "https://www.wiz.io/careers/job/4736123006/:title?gh_jid=4736123006"
+  },
+  {
+   "company": "AppsFlyer",
+   "found_at": 1797403612.1708515,
+   "id": "8976741002",
+   "location": "United States",
+   "title": "Account Executive",
+   "url": "https://careers.appsflyer.com/jobs/position/8976741002?gh_jid=8976741002"
+  },
+  {
+   "company": "AppsFlyer",
+   "found_at": 1797403612.1708515,
+   "id": "8987268002",
+   "location": "Paris",
+   "title": "Sales Development Representative- France & Southern Europe",
+   "url": "https://careers.appsflyer.com/jobs/position/8987268002?gh_jid=8987268002"
+  },
+  {
+   "company": "Wiz",
+   "found_at": 1797403613.6559222,
+   "id": "4734401006",
+   "location": "Bengaluru, India",
+   "title": "Majors Account Executive - South India",
+   "url": "https://www.wiz.io/careers/job/4734401006/:title?gh_jid=4734401006"
   }
  ],
  "telegram_offset": 309547854
