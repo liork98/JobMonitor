@@ -5,7 +5,7 @@
     "ats": "greenhouse",
     "id": "appsflyer"
    },
-   "checked_at": 1797875462.3380892,
+   "checked_at": 1797899166.5170376,
    "failures": 0,
    "jobs": [
     {
@@ -35,6 +35,13 @@
      "location": "Herzliya",
      "title": "Application Security Engineer",
      "url": "https://careers.appsflyer.com/jobs/position/8394076002?gh_jid=8394076002"
+    },
+    {
+     "first_seen": null,
+     "id": "8699042002",
+     "location": "Bangalore",
+     "title": "Associate Support Engineer",
+     "url": "https://careers.appsflyer.com/jobs/position/8699042002?gh_jid=8699042002"
     },
     {
      "first_seen": null,
@@ -248,13 +255,6 @@
     },
     {
      "first_seen": null,
-     "id": "8938973002",
-     "location": "Herzliya",
-     "title": "Senior Product Manager",
-     "url": "https://careers.appsflyer.com/jobs/position/8938973002?gh_jid=8938973002"
-    },
-    {
-     "first_seen": null,
      "id": "8985231002",
      "location": "Herzliya",
      "title": "Senior Product Manager",
@@ -262,10 +262,10 @@
     },
     {
      "first_seen": null,
-     "id": "8781233002",
-     "location": "Kyiv",
-     "title": "Senior Software Engineer",
-     "url": "https://careers.appsflyer.com/jobs/position/8781233002?gh_jid=8781233002"
+     "id": "8938973002",
+     "location": "Herzliya",
+     "title": "Senior Product Manager",
+     "url": "https://careers.appsflyer.com/jobs/position/8938973002?gh_jid=8938973002"
     },
     {
      "first_seen": null,
@@ -273,6 +273,13 @@
      "location": "Herzliya",
      "title": "Senior Software Engineer",
      "url": "https://careers.appsflyer.com/jobs/position/8852064002?gh_jid=8852064002"
+    },
+    {
+     "first_seen": null,
+     "id": "8781233002",
+     "location": "Kyiv",
+     "title": "Senior Software Engineer",
+     "url": "https://careers.appsflyer.com/jobs/position/8781233002?gh_jid=8781233002"
     },
     {
      "first_seen": null,
@@ -386,7 +393,7 @@
   },
   "convergebio": {
    "error": "no job listings found on https://converge-bio.com/careers (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1797805064.803077,
+   "error_at": 1797899144.8076775,
    "failures": 0,
    "name": "convergebio",
    "seen": [],
@@ -394,7 +401,7 @@
   },
   "cytoreason": {
    "error": "found https://www.cytoreason.com/ but couldn't find its open positions. Send the careers page link: /add cytoreason https://...",
-   "error_at": 1797805062.2682786,
+   "error_at": 1797899140.152558,
    "failures": 0,
    "name": "cytoreason",
    "seen": [],
@@ -402,7 +409,7 @@
   },
   "gehealthcare": {
    "error": "429 Client Error: Too Many Requests for url: https://gehc.wd5.myworkdayjobs.com/wday/cxs/gehc/GEHC_ExternalSite/jobs",
-   "error_at": 1797805084.224743,
+   "error_at": 1797899164.8392425,
    "failures": 0,
    "name": "GEHealthcare",
    "seen": [],
@@ -410,7 +417,7 @@
   },
   "https://www.remilk.com/careers": {
    "error": "couldn't find a job board or website for 'https://www.remilk.com/careers'. Send the careers page link: /add https://www.remilk.com/careers https://...",
-   "error_at": 1797805085.7179897,
+   "error_at": 1797899166.4462209,
    "failures": 0,
    "name": "https://www.remilk.com/careers",
    "seen": [],
@@ -423,7 +430,7 @@
     "token": "7392B5615AB1CE42B5615AB328F039C81CE4",
     "uid": "37.009"
    },
-   "checked_at": 1797875462.7323084,
+   "checked_at": 1797899167.1512048,
    "failures": 0,
    "jobs": [
     {
@@ -514,7 +521,7 @@
   },
   "microsoft": {
    "error": "found https://www.microsoft.com/en-us but couldn't find its open positions. Send the careers page link: /add Microsoft https://...",
-   "error_at": 1797805064.5347812,
+   "error_at": 1797899144.4900093,
    "failures": 0,
    "name": "Microsoft",
    "seen": [],
@@ -525,7 +532,7 @@
     "ats": "greenhouse",
     "id": "phasev"
    },
-   "checked_at": 1797875462.3920934,
+   "checked_at": 1797899166.6615868,
    "failures": 0,
    "jobs": [
     {
@@ -627,7 +634,7 @@
     "ats": "page",
     "url": "https://www.phytech.com/career"
    },
-   "checked_at": 1797875462.9134052,
+   "checked_at": 1797899167.408264,
    "failures": 0,
    "jobs": [
     {
@@ -766,7 +773,7 @@
   },
   "variantyx": {
    "error": "no job listings found on https://www.variantyx.com/company/careers-benefits/#positions (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1797805069.260538,
+   "error_at": 1797899149.8877666,
    "failures": 0,
    "name": "variantyx",
    "seen": [],
@@ -777,7 +784,7 @@
     "ats": "greenhouse",
     "id": "wizinc"
    },
-   "checked_at": 1797875462.3653746,
+   "checked_at": 1797899166.5933998,
    "failures": 0,
    "jobs": [
     {
@@ -1461,7 +1468,7 @@
   },
   "x-trodes": {
    "error": "found https://xtrodes.com/ but couldn't find its open positions. Send the careers page link: /add x-trodes https://...",
-   "error_at": 1797805066.4743776,
+   "error_at": 1797899147.18552,
    "failures": 0,
    "name": "x-trodes",
    "seen": [],
@@ -1469,14 +1476,14 @@
   },
   "xtrodes": {
    "error": "no job listings found on https://xtrodes.applytojob.com/apply (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1797805068.8612504,
+   "error_at": 1797899149.4813774,
    "failures": 0,
    "name": "xtrodes",
    "seen": [],
    "url": "https://xtrodes.applytojob.com/apply"
   }
  },
- "last_run": 1797875462.9134648,
+ "last_run": 1797899167.4083164,
  "recent": [
   {
    "company": "AppsFlyer",
