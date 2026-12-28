@@ -5,6 +5,7 @@
     "ats": "greenhouse",
     "id": "appsflyer"
    },
+<<<<<<< HEAD
    "checked_at": 1798492291.057258,
    "failures": 0,
    "jobs": [
@@ -282,11 +283,13 @@
      "url": "https://careers.appsflyer.com/jobs/position/8630736002?gh_jid=8630736002"
     }
    ],
+=======
+   "failures": 0,
+>>>>>>> d3efcc6 (bug fixes)
    "name": "AppsFlyer",
    "seen": [
     "8300434002",
     "8394076002",
-    "8474364002",
     "8480742002",
     "8509670002",
     "8535473002",
@@ -296,7 +299,6 @@
     "8630736002",
     "8693284002",
     "8695882002",
-    "8699042002",
     "8705357002",
     "8773365002",
     "8781233002",
@@ -329,54 +331,15 @@
     "8951255002",
     "8957960002",
     "8959744002",
-    "8965896002",
     "8968052002",
-    "8976741002",
     "8984625002",
     "8984917002",
-    "8985231002",
-    "8987268002",
-    "8987962002",
-    "8988026002",
-    "8988030002",
-    "8988033002",
-    "8999599002"
+    "8985231002"
    ],
    "url": null
   },
-  "convergebio": {
-   "error": "no job listings found on https://converge-bio.com/careers (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1798490757.7621021,
-   "failures": 0,
-   "name": "convergebio",
-   "seen": [],
-   "url": "https://converge-bio.com/careers"
-  },
-  "cytoreason": {
-   "error": "found https://www.cytoreason.com/ but couldn't find its open positions. Send the careers page link: /add cytoreason https://...",
-   "error_at": 1798490755.9154887,
-   "failures": 0,
-   "name": "cytoreason",
-   "seen": [],
-   "url": null
-  },
-  "gehealthcare": {
-   "error": "429 Client Error: Too Many Requests for url: https://gehc.wd5.myworkdayjobs.com/wday/cxs/gehc/GEHC_ExternalSite/jobs",
-   "error_at": 1798490782.7346647,
-   "failures": 0,
-   "name": "GEHealthcare",
-   "seen": [],
-   "url": "https://careers.gehealthcare.com/global/en/search-results"
-  },
-  "https://www.remilk.com/careers": {
-   "error": "couldn't find a job board or website for 'https://www.remilk.com/careers'. Send the careers page link: /add https://www.remilk.com/careers https://...",
-   "error_at": 1798490796.3272617,
-   "failures": 0,
-   "name": "https://www.remilk.com/careers",
-   "seen": [],
-   "url": null
-  },
   "immunai": {
+<<<<<<< HEAD
    "board": {
     "ats": "comeet",
     "page": "https://www.comeet.com/jobs/immunai/37.009",
@@ -384,99 +347,11 @@
     "uid": "37.009"
    },
    "checked_at": 1798492291.8753994,
+=======
+   "error": "couldn't find a job board for 'immunai'. Supported by name: greenhouse, lever, ashby, workable, recruitee. For Comeet/Workday/others add a careers link: /add immunai https://...",
+>>>>>>> d3efcc6 (bug fixes)
    "failures": 0,
-   "jobs": [
-    {
-     "first_seen": null,
-     "id": "AB.57F",
-     "location": "Ramat Gan",
-     "title": "Clinical Data Operations Specialist",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/clinical-data-operations-specialist/AB.57F"
-    },
-    {
-     "first_seen": null,
-     "id": "07.B60",
-     "location": "New York City",
-     "title": "Computational Biologist II, External Collaborations",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/computational-biologist-ii-external-collaborations/07.B60"
-    },
-    {
-     "first_seen": null,
-     "id": "97.67A",
-     "location": "Ramat Gan",
-     "title": "Director of AI Product Management",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/director-of-ai-product-management/97.67A"
-    },
-    {
-     "first_seen": null,
-     "id": "02.67A",
-     "location": "New York City",
-     "title": "Director/ Associate Director of Translational Collaborations",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/director-associate-director-of-translational-collaborations/02.67A"
-    },
-    {
-     "first_seen": null,
-     "id": "5E.571",
-     "location": "New York City",
-     "title": "Scientific Project Manager",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/scientific-project-manager/5E.571"
-    },
-    {
-     "first_seen": 1797792463.503848,
-     "id": "D0.778",
-     "location": "Ramat Gan",
-     "title": "Senior AI Engineer \u2013 Agentic Data Systems",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/senior-ai-engineer--agentic-data-systems/D0.778"
-    },
-    {
-     "first_seen": null,
-     "id": "23.67A",
-     "location": "Ramat Gan",
-     "title": "Senior AI Product Manager",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/senior-ai-product-manager/23.67A"
-    },
-    {
-     "first_seen": null,
-     "id": "7E.572",
-     "location": "Ramat Gan",
-     "title": "Senior AI Researcher \u2013 Computational Pathology",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/senior-ai-researcher--computational-pathology/7E.572"
-    },
-    {
-     "first_seen": null,
-     "id": "6A.56D",
-     "location": "New York City",
-     "title": "Senior I / Senior II Computational Biologist, External Collaborations",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/senior-i--senior-ii-computational-biologist-external-collaborations/6A.56D"
-    },
-    {
-     "first_seen": null,
-     "id": "70.D6E",
-     "location": "New York City",
-     "title": "Senior Scientist, Systems Immunology",
-     "url": "https://www.comeet.com/jobs/immunai/37.009/senior-scientist-systems-immunology/70.D6E"
-    }
-   ],
-   "name": "Immunai",
-   "seen": [
-    "02.67A",
-    "07.B60",
-    "23.67A",
-    "5E.571",
-    "6A.56D",
-    "70.D6E",
-    "7E.572",
-    "97.67A",
-    "AB.57F",
-    "D0.778"
-   ],
-   "url": null
-  },
-  "microsoft": {
-   "error": "found https://www.microsoft.com/en-us but couldn't find its open positions. Send the careers page link: /add Microsoft https://...",
-   "error_at": 1798490757.628897,
-   "failures": 0,
-   "name": "Microsoft",
+   "name": "immunai",
    "seen": [],
    "url": null
   },
@@ -485,80 +360,11 @@
     "ats": "greenhouse",
     "id": "phasev"
    },
+<<<<<<< HEAD
    "checked_at": 1798492291.186434,
+=======
+>>>>>>> d3efcc6 (bug fixes)
    "failures": 0,
-   "jobs": [
-    {
-     "first_seen": null,
-     "id": "4106268009",
-     "location": "Dereck Ha'SHalom St 4",
-     "title": "Applied AI Engineer",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4106268009"
-    },
-    {
-     "first_seen": null,
-     "id": "4529306009",
-     "location": "One Broadway, 11th floor, Cambridge, MA 02142, USA",
-     "title": "Delivery Project Manager",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4529306009"
-    },
-    {
-     "first_seen": null,
-     "id": "4267400009",
-     "location": "One Broadway, 11th floor, Cambridge, MA 02142, USA",
-     "title": "Medical Director",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4267400009"
-    },
-    {
-     "first_seen": null,
-     "id": "4417899009",
-     "location": "Dereck Ha'SHalom St 4",
-     "title": "Medical Director",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4417899009"
-    },
-    {
-     "first_seen": null,
-     "id": "4000221009",
-     "location": "Dereck Ha'SHalom St 4",
-     "title": "Senior Backend Developer",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4000221009"
-    },
-    {
-     "first_seen": null,
-     "id": "4420031009",
-     "location": "One Broadway, 11th floor, Cambridge, MA 02142, USA",
-     "title": "Senior Data Scientist",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4420031009"
-    },
-    {
-     "first_seen": null,
-     "id": "4092238009",
-     "location": "One Broadway, 11th floor, Cambridge, MA 02142, USA",
-     "title": "Senior Director of Alliance Management, Strategic Accounts",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4092238009"
-    },
-    {
-     "first_seen": null,
-     "id": "4064536009",
-     "location": "Dereck Ha'SHalom St 4",
-     "title": "Senior Product Manager",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4064536009"
-    },
-    {
-     "first_seen": null,
-     "id": "4005715009",
-     "location": "Dereck Ha'SHalom St 4",
-     "title": "Senior Project Manager",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4005715009"
-    },
-    {
-     "first_seen": null,
-     "id": "4003205009",
-     "location": "One Broadway, 11th floor, Cambridge, MA 02142, USA",
-     "title": "Senior Software Engineer",
-     "url": "https://job-boards.greenhouse.io/phasev/jobs/4003205009"
-    }
-   ],
    "name": "phaseV",
    "seen": [
     "4000221009",
@@ -575,6 +381,7 @@
    ],
    "url": null
   },
+<<<<<<< HEAD
   "phytech": {
    "absent_since": {
     "https://www.phytech.com/careers/%E2%80%8Bfield-technician": 1798492299.026292,
@@ -777,11 +584,14 @@
    "seen": [],
    "url": "https://www.variantyx.com/company/careers-benefits/#positions"
   },
+=======
+>>>>>>> d3efcc6 (bug fixes)
   "wiz": {
    "board": {
     "ats": "greenhouse",
     "id": "wizinc"
    },
+<<<<<<< HEAD
    "checked_at": 1798492291.1222842,
    "failures": 0,
    "jobs": [
@@ -1332,6 +1142,9 @@
      "url": "https://www.wiz.io/careers/job/4717435006/:title?gh_jid=4717435006"
     }
    ],
+=======
+   "failures": 0,
+>>>>>>> d3efcc6 (bug fixes)
    "name": "Wiz",
    "seen": [
     "4004237006",
@@ -1375,7 +1188,6 @@
     "4694454006",
     "4694462006",
     "4700380006",
-    "4701311006",
     "4704415006",
     "4704730006",
     "4707177006",
@@ -1392,11 +1204,9 @@
     "4712673006",
     "4714932006",
     "4715501006",
-    "4717435006",
     "4717735006",
     "4717894006",
     "4718860006",
-    "4718925006",
     "4720328006",
     "4720621006",
     "4721409006",
@@ -1420,33 +1230,12 @@
     "4733656006",
     "4734396006",
     "4734398006",
-    "4734401006",
-    "4735492006",
-    "4736123006",
-    "4736606006",
-    "4736895006",
-    "4737076006",
-    "4737417006"
+    "4735492006"
    ],
    "url": null
-  },
-  "x-trodes": {
-   "error": "found https://xtrodes.com/ but couldn't find its open positions. Send the careers page link: /add x-trodes https://...",
-   "error_at": 1798490764.9546766,
-   "failures": 0,
-   "name": "x-trodes",
-   "seen": [],
-   "url": null
-  },
-  "xtrodes": {
-   "error": "no job listings found on https://xtrodes.applytojob.com/apply (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1798490767.346455,
-   "failures": 0,
-   "name": "xtrodes",
-   "seen": [],
-   "url": "https://xtrodes.applytojob.com/apply"
   }
  },
+<<<<<<< HEAD
  "last_run": 1798492299.026426,
  "recent": [
   {
@@ -1675,4 +1464,7 @@
   }
  ],
  "telegram_offset": 309547868
+=======
+ "telegram_offset": 309547851
+>>>>>>> d3efcc6 (bug fixes)
 }

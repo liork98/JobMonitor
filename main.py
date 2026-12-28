@@ -44,22 +44,44 @@ HELP = (
 )
 MAX_MESSAGE = 3800  # Telegram's limit is 4096 characters
 MAX_NAME = 100  # characters in a company name
+TELEGRAM_ATTEMPTS = 3
+TELEGRAM_TIMEOUT = 15  # seconds
+OUTBOX_MAX = 50  # unsent messages kept for the next run
 
 
 # ---------------------------------------------------------------- telegram
 
+outbox = []  # messages Telegram didn't take: saved in state.json and sent on the next run
+telegram_down = False
+
+
 def telegram(method, **payload):
-    if not TELEGRAM_TOKEN:
+    """Call the Bot API. None means Telegram couldn't be reached: that must never end the run."""
+    global telegram_down
+    if not TELEGRAM_TOKEN or telegram_down:
         return None
-    for _ in range(3):
-        resp = requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}", json=payload, timeout=30)
-        data = resp.json()
-        if resp.status_code == 429:  # rate limited: Telegram tells us how long to wait
-            time.sleep(data.get("parameters", {}).get("retry_after", 5) + 1)
-            continue
-        if not data.get("ok"):
-            print(f"Telegram {method} failed: {data}")
-        return data
+    for attempt in range(1, TELEGRAM_ATTEMPTS + 1):
+        wait = 2 * attempt
+        try:
+            resp = requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}", json=payload,
+                                 timeout=TELEGRAM_TIMEOUT)
+            data = resp.json()
+            if resp.status_code == 429:  # rate limited: Telegram tells us how long to wait
+                wait = data.get("parameters", {}).get("retry_after", 5) + 1
+                problem = "rate limited"
+            elif resp.status_code >= 500:
+                problem = f"HTTP {resp.status_code}"
+            else:
+                if not data.get("ok"):
+                    print(f"Telegram {method} failed: {data}")
+                return data
+        except (requests.RequestException, ValueError) as e:
+            problem = type(e).__name__  # never the message: it contains the URL, and so the bot token
+        print(f"Telegram {method}: {problem} (attempt {attempt} of {TELEGRAM_ATTEMPTS})")
+        if attempt < TELEGRAM_ATTEMPTS:
+            time.sleep(wait)
+    telegram_down = True  # don't spend the whole run waiting on it
+    print("Telegram is unavailable: continuing, its part will be retried on the next run")
     return None
 
 
@@ -67,8 +89,24 @@ def notify(text):
     """Send an HTML-formatted message to the group (escape user/web text with esc())."""
     print(html.unescape(re.sub(r"<[^>]+>", "", text)), end="\n\n")
     if TELEGRAM_TOKEN and CHAT_ID:
-        telegram("sendMessage", chat_id=CHAT_ID, text=text, parse_mode="HTML", disable_web_page_preview=True)
+        send(text)
+
+
+def send(text):
+    if telegram("sendMessage", chat_id=CHAT_ID, text=text, parse_mode="HTML", disable_web_page_preview=True) is None:
+        outbox.append(text)
+    else:
         time.sleep(1)  # stay under Telegram's group rate limit (20 msgs/min)
+
+
+def send_outbox(state):
+    """Deliver what the last run couldn't."""
+    waiting = state.pop("outbox", [])
+    if not (TELEGRAM_TOKEN and CHAT_ID):
+        outbox.extend(waiting)
+        return
+    for text in waiting:
+        send(text)
 
 
 def esc(text):
@@ -178,8 +216,21 @@ def companies_to_add(text):
 def load_companies():
     if not os.path.exists(COMPANIES_FILE):
         return []
-    with open(COMPANIES_FILE, encoding="utf-8") as f:
-        return parse_companies(f)
+    return parse_companies(read_companies_file().splitlines())
+
+
+def read_companies_file():
+    """companies.txt as text, also when an editor on Windows saved it in another encoding."""
+    with open(COMPANIES_FILE, "rb") as f:
+        data = f.read()
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16", "replace")
+    for encoding in ("utf-8-sig", "cp1255"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("cp1252", "replace")
 
 
 def key(name):
@@ -187,7 +238,7 @@ def key(name):
 
 
 def add_company(name, url):
-    lines = open(COMPANIES_FILE, encoding="utf-8").read().splitlines() if os.path.exists(COMPANIES_FILE) else []
+    lines = read_companies_file().splitlines() if os.path.exists(COMPANIES_FILE) else []
     lines = [l for l in lines if not (parse_line(l) and key(parse_line(l)[0]) == key(name))]
     lines.append(f"{name} | {url}" if url else name)
     with open(COMPANIES_FILE, "w", encoding="utf-8") as f:
@@ -195,7 +246,7 @@ def add_company(name, url):
 
 
 def remove_company(name):
-    lines = open(COMPANIES_FILE, encoding="utf-8").read().splitlines() if os.path.exists(COMPANIES_FILE) else []
+    lines = read_companies_file().splitlines() if os.path.exists(COMPANIES_FILE) else []
     kept = [l for l in lines if not (parse_line(l) and key(parse_line(l)[0]) == key(name))]
     with open(COMPANIES_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(kept) + "\n")
@@ -208,7 +259,11 @@ def load_state():
     state = {}
     if os.path.exists(STATE_FILE):
         with open(STATE_FILE) as f:
-            state = json.load(f)
+            try:
+                state = json.load(f)
+            except ValueError as e:
+                raise SystemExit(f"{STATE_FILE} is damaged ({e}). On GitHub, open the file's History and restore "
+                                 f"the last good version") from None
     state.setdefault("telegram_offset", 0)
     state.setdefault("companies", {})  # key -> {name, url, board, error, seen, jobs, failures, checked_at}
     state.setdefault("recent", [])  # new roles announced in the last RECENT_DAYS days
@@ -216,6 +271,10 @@ def load_state():
 
 
 def save_state(state):
+    if outbox:
+        state["outbox"] = outbox[-OUTBOX_MAX:]
+    else:
+        state.pop("outbox", None)
     with open(STATE_FILE, "w") as f:
         json.dump(state, f, indent=1, sort_keys=True)
         f.write("\n")
@@ -241,8 +300,6 @@ def process_commands(state):
 
         try:
             handle_command(state, command, arg)
-        except requests.RequestException:
-            raise  # Telegram is unreachable: stop before saving, so the command is retried next run
         except Exception as e:  # noqa: BLE001 - one bad message must never stop the monitor
             print(f"Telegram: /{command} failed: {type(e).__name__}: {e}")
             notify(f"⚠️ Couldn't process /{esc(command[:30])}. See /help for the format")
@@ -504,6 +561,7 @@ def main():
         print("TELEGRAM_TOKEN / CHAT_ID not set: printing notifications instead of sending them.\n")
 
     state = load_state()
+    send_outbox(state)
     process_commands(state)
     save_state(state)  # don't re-process commands if a later step crashes
 

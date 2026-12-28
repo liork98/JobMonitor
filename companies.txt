@@ -7,6 +7,7 @@
 AppsFlyer
 Wiz
 phaseV
+<<<<<<< HEAD
 Immunai
 cytoreason
 Microsoft
@@ -18,3 +19,6 @@ variantyx | https://www.variantyx.com/company/careers-benefits/#positions
 GEHealthcare | https://careers.gehealthcare.com/global/en/search-results
 https://www.remilk.com/careers
 remilk | https://www.remilk.com/careers
+=======
+immunai
+>>>>>>> d3efcc6 (bug fixes)
