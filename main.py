@@ -17,14 +17,22 @@ import time
 import requests
 
 import ats
+import custom_page
 import dashboard
 
+RUN_STARTED = time.monotonic()
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
 COMPANIES_FILE = "companies.txt"
 STATE_FILE = "state.json"
-FAILURE_ALERT_THRESHOLD = 3  # consecutive failed runs before warning in Telegram
+FAILURE_ALERT_THRESHOLD = 3  # consecutive failed runs, over at least FAILURE_ALERT_AFTER, before warning in Telegram
+FAILURE_ALERT_AFTER = 75 * 60  # seconds a company must keep failing: runs are every 5 minutes, blips are common
 RETRY_UNRESOLVED_AFTER = 24 * 3600  # seconds before re-trying detection for a company that wasn't found
+FORGET_CLOSED_AFTER = 75 * 60  # seconds a custom page's role must be gone before the same title counts as new again
+CHANGE_HOLDS_FOR = 20 * 60  # seconds a page change must last before it's reported, so banners don't send alerts
+CHANGE_ALERT_EVERY = 6 * 3600  # at most one "page changed" alert per company in this time
+RESOLVE_BUDGET = 4 * 60  # seconds of a run for detecting new companies, the rest wait for the next run
+BROWSER_BUDGET = 8 * 60  # seconds into a run after which remaining Chrome checks wait for the next run
 RECENT_DAYS = 30  # how long new roles stay in the dashboard's "recently posted" log
 
 HELP = (
@@ -35,6 +43,7 @@ HELP = (
     "📋 /list – see what's tracked"
 )
 MAX_MESSAGE = 3800  # Telegram's limit is 4096 characters
+MAX_NAME = 100  # characters in a company name
 
 
 # ---------------------------------------------------------------- telegram
@@ -91,7 +100,39 @@ def notify_new_jobs(company, jobs):
     notify(message)
 
 
+def telegram_length(text):
+    return len(text.encode("utf-16-le")) // 2  # Telegram counts most emoji as 2 characters
+
+
+def notify_list(header, lines):
+    """Send as many messages as the list needs, breaking only between lines."""
+    message, separator = header, "\n\n"
+    for line in lines:
+        if telegram_length(message + separator + line) > MAX_MESSAGE:
+            notify(message)
+            message, separator = header + " (cont.)", "\n\n"
+        message += separator + line
+        separator = "\n"
+    notify(message)
+
+
 # ---------------------------------------------------------------- companies file
+
+BARE_LINK_RE = re.compile(r"((?:[a-z0-9-]+\.)+[a-z]{2,24})(?::\d+)?([/?#]\S*)?", re.I)
+
+
+def is_link_without_scheme(token, name):
+    """Is the last word of "/add <name> <word>" a link? Careful: "Booking.com" and "Sky.ai" are names too."""
+    m = BARE_LINK_RE.fullmatch(token)
+    if not m:
+        return False
+    host, path = m.groups()
+    if path or host.lower().startswith("www."):
+        return True
+    squashed = re.sub(r"[^a-z0-9]", "", name.lower())
+    return host == host.lower() and (host.startswith(("careers.", "career.", "jobs."))
+                                     or len(squashed) > 1 and squashed in re.sub(r"[^a-z0-9]", "", host))
+
 
 def parse_line(line):
     """'Name' or 'Name | https://careers-link' -> (name, url or None)."""
@@ -100,16 +141,45 @@ def parse_line(line):
         return None
     if "|" in line:
         name, url = (p.strip() for p in line.split("|", 1))
+        if BARE_LINK_RE.fullmatch(url):
+            url = f"https://{url}"
         return name, url or None
-    m = re.match(r"(.+?)\s+(https?://\S+)$", line)
-    return (m.group(1).strip(), m.group(2)) if m else (line, None)
+    m = re.match(r"(.+?)\s+(https?://\S+)$", line, re.I)
+    if m:
+        return m.group(1).strip(), m.group(2)
+    words = line.rsplit(None, 1)
+    if len(words) == 2 and is_link_without_scheme(words[1], words[0]):
+        return words[0], f"https://{words[1]}"
+    return line, None
+
+
+def parse_companies(lines):
+    """One entry per company. If it's listed twice, the last line wins, as it does with /add."""
+    return list({key(c[0]): c for c in map(parse_line, lines) if c and c[0]}.values())
+
+
+def companies_to_add(text):
+    """The valid companies in an /add message: one per line, and a link may be on the line below its name."""
+    entries = []
+    for line in (l.strip() for l in text.splitlines()):
+        if entries and (re.match(r"(https?://|www\.|\|)", line, re.I) or entries[-1].endswith("|")):
+            entries[-1] += f" {line}"
+        elif line:
+            entries.append(line)
+    companies = []
+    for company in filter(None, map(parse_line, entries)):
+        name, url = company
+        # Only save what will read back the same from companies.txt.
+        if name and len(name) <= MAX_NAME and parse_line(f"{name} | {url}" if url else name) == company:
+            companies.append(company)
+    return companies
 
 
 def load_companies():
     if not os.path.exists(COMPANIES_FILE):
         return []
-    with open(COMPANIES_FILE) as f:
-        return [c for c in map(parse_line, f) if c]
+    with open(COMPANIES_FILE, encoding="utf-8") as f:
+        return parse_companies(f)
 
 
 def key(name):
@@ -117,17 +187,17 @@ def key(name):
 
 
 def add_company(name, url):
-    lines = open(COMPANIES_FILE).read().splitlines() if os.path.exists(COMPANIES_FILE) else []
+    lines = open(COMPANIES_FILE, encoding="utf-8").read().splitlines() if os.path.exists(COMPANIES_FILE) else []
     lines = [l for l in lines if not (parse_line(l) and key(parse_line(l)[0]) == key(name))]
     lines.append(f"{name} | {url}" if url else name)
-    with open(COMPANIES_FILE, "w") as f:
+    with open(COMPANIES_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
 
 def remove_company(name):
-    lines = open(COMPANIES_FILE).read().splitlines() if os.path.exists(COMPANIES_FILE) else []
+    lines = open(COMPANIES_FILE, encoding="utf-8").read().splitlines() if os.path.exists(COMPANIES_FILE) else []
     kept = [l for l in lines if not (parse_line(l) and key(parse_line(l)[0]) == key(name))]
-    with open(COMPANIES_FILE, "w") as f:
+    with open(COMPANIES_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(kept) + "\n")
     return len(kept) != len(lines)
 
@@ -169,40 +239,77 @@ def process_commands(state):
             continue
         command, arg = m.group(1).lower(), m.group(2).strip()
 
-        if command == "add" and arg:
-            name, url = parse_line(arg)
+        try:
+            handle_command(state, command, arg)
+        except requests.RequestException:
+            raise  # Telegram is unreachable: stop before saving, so the command is retried next run
+        except Exception as e:  # noqa: BLE001 - one bad message must never stop the monitor
+            print(f"Telegram: /{command} failed: {type(e).__name__}: {e}")
+            notify(f"⚠️ Couldn't process /{esc(command[:30])}. See /help for the format")
+
+
+def handle_command(state, command, arg):
+    if command == "add" and arg:
+        companies = companies_to_add(arg)
+        if not companies:
+            notify(f"🤷 Couldn't read a company name in that /add\n\n{HELP}")
+        for name, url in companies:
             add_company(name, url)
             state["companies"].pop(key(name), None)  # force fresh detection
             print(f"Telegram: add {name} {url or ''}")
-        elif command == "remove" and arg:
-            removed = remove_company(arg)
-            state["companies"].pop(key(arg), None)
-            notify(f"🗑 Removed <b>{esc(arg)}</b>" if removed else f"🤷 <b>{esc(arg)}</b> isn't on the list")
-        elif command == "list":
-            lines = []
-            for name, url in load_companies():
-                entry = state["companies"].get(key(name), {})
-                if entry.get("error"):
-                    lines.append(f"❌ {esc(name)} · not found")
-                elif entry.get("board"):
-                    roles = f" · {len(entry['jobs'])} roles" if entry.get("jobs") is not None else ""
-                    lines.append(f"✅ {esc(name)}{roles}")
-                else:
-                    lines.append(f"⏳ {esc(name)} · setting up")
-            notify(f"📋 <b>Tracking {len(lines)} companies</b>\n\n" + "\n".join(lines) if lines
-                   else "📋 No companies yet. Add one with /add")
-        elif command in ("help", "start", "add", "remove"):
-            notify(HELP)
+    elif command == "remove" and arg:
+        removed = remove_company(arg)
+        state["companies"].pop(key(arg), None)
+        notify(f"🗑 Removed <b>{esc(arg)}</b>" if removed else f"🤷 <b>{esc(arg)}</b> isn't on the list")
+    elif command == "list":
+        lines = []
+        for name, url in load_companies():
+            entry = state["companies"].get(key(name), {})
+            label = esc(name[:MAX_NAME])
+            if entry.get("error"):
+                lines.append(f"❌ {label} · not found")
+            elif entry.get("board"):
+                roles = f" · {len(entry['jobs'])} roles" if entry.get("jobs") is not None else ""
+                lines.append(f"✅ {label}{roles}")
+            else:
+                lines.append(f"⏳ {label} · setting up")
+        if lines:
+            notify_list(f"📋 <b>Tracking {len(lines)} companies</b>", lines)
+        else:
+            notify("📋 No companies yet. Add one with /add")
+    elif command in ("help", "start", "add", "remove"):
+        notify(HELP)
 
 
 # ---------------------------------------------------------------- monitoring
 
+def link_problem(error):
+    if isinstance(error, requests.HTTPError) and error.response is not None:
+        status = error.response.status_code
+        hint = " (the website blocks automated visitors)" if status in (401, 403) else ""
+        return f"the site answered HTTP {status}{hint}"
+    if isinstance(error, requests.RequestException):
+        return "couldn't connect to the site"
+    return str(error)[:300]
+
+
+def only_fake_jobs(entry):
+    """A page saved before non-job links were filtered, whose only "jobs" were pages like Benefits: detect it again."""
+    board, seen = entry.get("board") or {}, entry.get("seen")
+    return bool(board.get("ats") == "page" and seen and not entry.get("filtered")
+                and all(map(ats.is_not_a_job, seen)))
+
+
 def resolve_new(state, companies):
     """Detect boards for companies that are new, changed in companies.txt, or not found for a day."""
+    deadline = time.monotonic() + RESOLVE_BUDGET
     for name, url in companies:
         entry = state["companies"].get(key(name))
         retry = bool(entry) and "error" in entry and time.time() - entry.get("error_at", 0) > RETRY_UNRESOLVED_AFTER
-        if entry and entry.get("url") == url and not retry:
+        if entry and entry.get("url") == url and not retry and not only_fake_jobs(entry):
+            continue
+        if time.monotonic() > deadline:
+            print(f"{name}: will be set up on the next run")
             continue
         print(f"Resolving {name} ...")
         entry = {"name": name, "url": url, "seen": [], "failures": 0}
@@ -211,36 +318,122 @@ def resolve_new(state, companies):
             board, count = ats.resolve(name, url)
             entry["board"] = board
             entry["seeding"] = True
+            if board["ats"] == "page":
+                entry["filtered"] = True  # detected with non-job pages filtered out, see only_fake_jobs
+                entry["upgrade_tried"] = True
+            elif board["ats"] == "custom":
+                entry["reader"] = custom_page.READER_VERSION
             source = ats.ATS_NAMES.get(board["ats"], board["ats"])
-            notify(f"✅ Now tracking <b>{esc(name)}</b>\n"
-                   f'💼 {count} open roles · <a href="{esc(ats.board_url(board))}">{esc(source)}</a>')
+            message = (f"✅ Now tracking <b>{esc(name)}</b>\n"
+                       f'💼 {count} open roles · <a href="{esc(ats.board_url(board))}">{esc(source)}</a>')
+            if board["ats"] == "custom" and not count:
+                message += "\n👀 No roles recognized right now. I'll alert you when one appears or the page changes"
+            elif board["ats"] == "custom":
+                message += "".join(f"\n• {esc(job['title'][:80])}" for job in ats.fetch_jobs(board)[:5])
+                message += f"\n…and {count - 5} more" if count > 5 else ""
+            notify(message)
         except Exception as e:  # noqa: BLE001 - report any failure to the user rather than crash the run
             entry["error"], entry["error_at"] = str(e), time.time()
             if retry:
                 print(f"{name}: still not found: {e}")  # already reported once, don't repeat daily
+            elif url:  # they already sent a link: say what's wrong with it
+                notify(f"❌ Couldn't track <b>{esc(name)}</b> from that link\n"
+                       f"Reason: {esc(link_problem(e))}")
             else:
                 notify(f"❌ Couldn't find <b>{esc(name)}</b>'s careers page\n"
                        f"👉 Send the link: /add {esc(name)} https://…")
 
 
+def track_custom_page(name, entry, jobs, seeding):
+    """Custom pages have no posting IDs, and roles can't always be recognized on them."""
+    now = time.time()
+    # IDs are titles, so forget roles that closed: otherwise a re-opened role would never be announced.
+    open_ids = {j["id"] for j in jobs}
+    absent = {i: t for i, t in entry.get("absent_since", {}).items() if i not in open_ids}
+    if jobs or jobs.says_no_openings:  # an unexplained empty page is a bad load, not every role closing
+        for job_id in entry["seen"]:
+            if job_id not in open_ids:
+                absent.setdefault(job_id, now)
+        forgotten = {i for i, t in absent.items() if now - t >= FORGET_CLOSED_AFTER}
+        entry["seen"] = [i for i in entry["seen"] if i not in forgotten]
+        absent = {i: t for i, t in absent.items() if i not in forgotten}
+    entry["absent_since"] = absent
+    entry.pop("absent", None)  # counted runs before runs became this frequent
+
+    # With no recognizable roles, report changes to the page. A change must last a while, so that
+    # rotating banners and one-off glitches don't send alerts.
+    current = jobs.fingerprint
+    last_role_closed = not jobs and jobs.says_no_openings and bool(entry.get("jobs"))
+    if seeding or jobs or last_role_closed or "page_hash" not in entry or current == entry["page_hash"]:
+        entry["page_hash"] = current
+        entry.pop("page_hash_pending", None)
+        entry.pop("pending_since", None)
+    elif current != entry.get("page_hash_pending"):
+        entry["page_hash_pending"], entry["pending_since"] = current, now
+    elif (now - entry.get("pending_since", 0) >= CHANGE_HOLDS_FOR
+          and now - entry.get("change_alert_at", 0) >= CHANGE_ALERT_EVERY):
+        notify(f"👀 <b>{esc(name)}</b>'s careers page changed\n"
+               f'<a href="{esc(ats.board_url(entry["board"]))}">Have a look</a>, there may be a new role')
+        entry["page_hash"], entry["change_alert_at"] = current, now
+        entry.pop("page_hash_pending")
+        entry.pop("pending_since", None)
+
+
+def prepare_browser_check(name, entry):
+    """Bring companies saved by older versions up to the current page reader, without re-announcing their roles."""
+    board = entry["board"]
+    if board["ats"] == "page" and not entry.get("upgrade_tried"):
+        entry["upgrade_tried"] = True
+        try:
+            better, count = ats.custom_page.detect(board["url"], lambda html: None)
+        except Exception as e:  # noqa: BLE001 - it keeps working the way it did
+            print(f"{name}: keeping the simple page check: {e}")
+            return
+        if count:
+            entry["board"], entry["seeding"] = better, True
+            entry["reader"] = custom_page.READER_VERSION
+    elif board["ats"] == "custom" and entry.get("reader") != custom_page.READER_VERSION:
+        entry["seeding"], entry["reader"] = True, custom_page.READER_VERSION
+
+
+def check_order(state, companies):
+    """API boards first; then the slow Chrome checks, least recently tried first so that none is starved."""
+    entry = lambda company: state["companies"].get(key(company[0]), {})
+    uses_browser = lambda company: (entry(company).get("board") or {}).get("ats") == "custom"
+    return sorted(companies, key=lambda c: (True, entry(c).get("tried_at", 0)) if uses_browser(c) else (False, 0))
+
+
 def check_jobs(state, companies):
-    for name, _ in companies:
+    deadline = RUN_STARTED + BROWSER_BUDGET
+    for name, _ in check_order(state, companies):
         entry = state["companies"].get(key(name), {})
         board = entry.get("board")
         if not board:
             continue
+        if board["ats"] in ("page", "custom"):
+            if board["ats"] == "custom" and time.monotonic() > deadline:
+                print(f"{name}: out of time, will be checked first on the next run")
+                continue
+            prepare_browser_check(name, entry)
+            board = entry["board"]
+            if board["ats"] == "custom":
+                entry["tried_at"] = time.time()
         try:
             jobs = ats.fetch_jobs(board)
         except Exception as e:  # noqa: BLE001
             entry["failures"] = entry.get("failures", 0) + 1
+            entry.setdefault("failing_since", time.time())
             print(f"{name}: fetch failed ({entry['failures']}x): {e}")
-            if entry["failures"] == FAILURE_ALERT_THRESHOLD:
+            if (entry["failures"] >= FAILURE_ALERT_THRESHOLD and not entry.get("failure_alerted")
+                    and time.time() - entry["failing_since"] >= FAILURE_ALERT_AFTER):
+                entry["failure_alerted"] = True
                 notify(f"⚠️ <b>{esc(name)}</b>'s careers page isn't responding\n"
                        f"👉 If it moved: /add {esc(name)} https://…")
             continue
-        if entry.get("failures", 0) >= FAILURE_ALERT_THRESHOLD:
+        if entry.pop("failure_alerted", False):
             notify(f"✅ <b>{esc(name)}</b> is back online")
         entry["failures"] = 0
+        entry.pop("failing_since", None)
         now = time.time()
         entry["checked_at"] = now
 
@@ -256,6 +449,8 @@ def check_jobs(state, companies):
             state["recent"] += [{**job, "company": name, "found_at": now} for job in new_jobs]
             print(f"{name}: {len(jobs)} jobs, {len(new_jobs)} new")
         entry["seen"] = sorted(seen | {j["id"] for j in jobs})
+        if board["ats"] == "custom":
+            track_custom_page(name, entry, jobs, seeding)
 
         # Snapshot of currently open roles for the dashboard; first_seen is None for roles open before tracking.
         first_seen = {j["id"]: j.get("first_seen") for j in entry.get("jobs", [])}
@@ -263,14 +458,43 @@ def check_jobs(state, companies):
         entry["jobs"] = [{**j, "first_seen": now if j["id"] in new_ids else first_seen.get(j["id"])} for j in jobs]
 
 
-def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--check":
-        name, url = parse_line(sys.argv[2])
+def check_now(text):
+    """Try a company or link right now: prints every role found. No Telegram, no state change."""
+    text = text.strip()
+    if re.fullmatch(r"https?://\S+|(www\.)?[\w.-]+\.[a-z]{2,}/\S*|www\.\S+", text, re.I):  # just a link
+        url = text if re.match(r"https?://", text, re.I) else f"https://{text}"
+        name = re.sub(r"^https?://(www\.)?|/.*$", "", url, flags=re.I)
+    else:
+        parsed = parse_line(text)
+        if not parsed:
+            raise SystemExit('Give a company or a link: python main.py --check "Remilk https://www.remilk.com/careers"')
+        name, url = parsed
+    started, lines = time.monotonic(), []
+    try:
         board, count = ats.resolve(name, url)
-        print(f"{name}: {board['ats']} {ats.board_url(board)} ({count} open roles)\n{json.dumps(board)}")
-        for job in ats.fetch_jobs(board)[:5]:
-            print(f"  - {job['title']} | {job['location']} | {job['url']}")
-        return
+        jobs = ats.fetch_jobs(board)
+    except Exception as e:  # noqa: BLE001 - this is a diagnosis, show the reason
+        lines, ok = [f"FAILED {name}: {link_problem(e)}"], False
+    else:
+        lines, ok = [f"OK {name}: {len(jobs)} open roles via {ats.ATS_NAMES.get(board['ats'])} {ats.board_url(board)}"], True
+        lines += [f"  - {j['title']} | {j['location']} | {j['url']}" for j in jobs]
+        if not jobs and board["ats"] == "custom":
+            lines.append("  The page says there are no openings." if jobs.says_no_openings else
+                         "  No roles recognized. If the page does show roles, the monitor will only alert on page changes.")
+    lines.append(f"Took {time.monotonic() - started:.1f}s")
+    print("\n".join(lines))
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write("~~~text\n" + "\n".join(lines).replace("~~~", "~ ~ ~") + "\n~~~\n")
+    return ok
+
+
+def main():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")  # Hebrew and emoji on Windows terminals
+    if sys.argv[1:2] == ["--check"]:
+        sys.exit(0 if check_now(" ".join(sys.argv[2:])) else 1)
 
     if sys.argv[1:2] == ["--serve"]:
         dashboard.serve(int(sys.argv[2]) if len(sys.argv) > 2 else 8000)

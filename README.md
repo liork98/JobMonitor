@@ -47,8 +47,12 @@ right away.
 |---|---|
 | `/add Wiz` | Tracks Wiz. The job board is found automatically. |
 | `/add NVIDIA https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite` | Tracks a company from its careers link. |
+| `/add Remilk https://www.remilk.com/careers` | Tracks a company's own (custom) careers page. |
 | `/remove Wiz` | Stops tracking Wiz. |
 | `/list` | Shows the companies being tracked. |
+
+`https://` is optional (`/add Remilk www.remilk.com/careers` works), and one `/add` can hold several companies,
+one per line.
 
 Commands are applied on the next run, within about 30 minutes. The bot then replies with the careers page it
 found, or asks for a link.
@@ -64,7 +68,11 @@ For each company name, the tool tries these in order:
    page, and follows it to the board behind it. That covers Comeet, Workday, SmartRecruiters and the five
    boards above.
 3. **The careers page itself.** If no supported board is behind the page, it watches the job links listed on the
-   page. Pages that load their jobs with JavaScript can't be watched this way.
+   page, skipping pages such as Benefits, Culture and "All jobs".
+4. **Custom careers pages** (only when you send a link). If none of the above works, the page itself is read:
+   job data, "Apply" buttons and job titles. Pages that load their jobs with JavaScript are opened in headless
+   Chrome, which GitHub's Ubuntu runners include (locally, set `CHROME_PATH` if it isn't found). When no roles
+   can be recognized, you get an alert when the page's text changes instead.
 
 If detection picks the wrong page, send `/add Company <careers link>`. Companies that aren't found are retried
 once a day.

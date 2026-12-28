@@ -18,7 +18,7 @@ import ats
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(ROOT, "dashboard", "index.html")
 PULL_EVERY = 5 * 60  # seconds
-RUN_MINUTES = (7, 37)  # keep in sync with the cron schedule in .github/workflows/scraper.yml
+RUN_MINUTES = tuple(range(2, 60, 5))  # keep in sync with the cron schedule in .github/workflows/scraper.yml
 WEEK = 7 * 86400
 
 sync = {"pulled_at": None, "error": None}
@@ -80,14 +80,14 @@ def _fetched_file(path):
 
 def build_data():
     """Everything the page shows, derived from companies.txt + state.json (as last fetched from GitHub)."""
-    from main import load_companies, load_state, key, parse_line  # main imports this module: import lazily
+    from main import load_companies, load_state, key, parse_companies  # main imports this module: import lazily
 
     os.chdir(ROOT)
     state_text, companies_text = _fetched_file("state.json"), _fetched_file("companies.txt")
     state = load_state()  # local copy: fallback when there's no upstream yet
     if state_text:
         state = {"companies": {}, **json.loads(state_text)}
-    company_list = ([c for c in map(parse_line, companies_text.splitlines()) if c]
+    company_list = (parse_companies(companies_text.splitlines())
                     if companies_text is not None else load_companies())
     now = time.time()
     companies = []
