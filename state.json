@@ -5,7 +5,7 @@
     "ats": "greenhouse",
     "id": "appsflyer"
    },
-   "checked_at": 1798450887.1465967,
+   "checked_at": 1798490796.3673759,
    "failures": 0,
    "jobs": [
     {
@@ -199,13 +199,6 @@
     },
     {
      "first_seen": null,
-     "id": "8693284002",
-     "location": "Herzliya",
-     "title": "Senior Data Engineer",
-     "url": "https://careers.appsflyer.com/jobs/position/8693284002?gh_jid=8693284002"
-    },
-    {
-     "first_seen": null,
      "id": "8944334002",
      "location": "Herzliya",
      "title": "Senior DevOps Platform Engineer",
@@ -220,17 +213,17 @@
     },
     {
      "first_seen": null,
-     "id": "8985231002",
-     "location": "Herzliya",
-     "title": "Senior Product Manager",
-     "url": "https://careers.appsflyer.com/jobs/position/8985231002?gh_jid=8985231002"
-    },
-    {
-     "first_seen": null,
      "id": "8938973002",
      "location": "Herzliya",
      "title": "Senior Product Manager",
      "url": "https://careers.appsflyer.com/jobs/position/8938973002?gh_jid=8938973002"
+    },
+    {
+     "first_seen": null,
+     "id": "8985231002",
+     "location": "Herzliya",
+     "title": "Senior Product Manager",
+     "url": "https://careers.appsflyer.com/jobs/position/8985231002?gh_jid=8985231002"
     },
     {
      "first_seen": null,
@@ -245,6 +238,13 @@
      "location": "Warsaw",
      "title": "Senior Support Engineer",
      "url": "https://careers.appsflyer.com/jobs/position/8899415002?gh_jid=8899415002"
+    },
+    {
+     "first_seen": 1798490796.3673759,
+     "id": "8474364002",
+     "location": "Buenos Aires",
+     "title": "Senior Support Engineer",
+     "url": "https://careers.appsflyer.com/jobs/position/8474364002?gh_jid=8474364002"
     },
     {
      "first_seen": null,
@@ -286,6 +286,7 @@
    "seen": [
     "8300434002",
     "8394076002",
+    "8474364002",
     "8480742002",
     "8509670002",
     "8535473002",
@@ -345,7 +346,7 @@
   },
   "convergebio": {
    "error": "no job listings found on https://converge-bio.com/careers (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1798390611.2646036,
+   "error_at": 1798490757.7621021,
    "failures": 0,
    "name": "convergebio",
    "seen": [],
@@ -353,7 +354,7 @@
   },
   "cytoreason": {
    "error": "found https://www.cytoreason.com/ but couldn't find its open positions. Send the careers page link: /add cytoreason https://...",
-   "error_at": 1798390610.224991,
+   "error_at": 1798490755.9154887,
    "failures": 0,
    "name": "cytoreason",
    "seen": [],
@@ -361,7 +362,7 @@
   },
   "gehealthcare": {
    "error": "429 Client Error: Too Many Requests for url: https://gehc.wd5.myworkdayjobs.com/wday/cxs/gehc/GEHC_ExternalSite/jobs",
-   "error_at": 1798390629.928886,
+   "error_at": 1798490782.7346647,
    "failures": 0,
    "name": "GEHealthcare",
    "seen": [],
@@ -369,7 +370,7 @@
   },
   "https://www.remilk.com/careers": {
    "error": "couldn't find a job board or website for 'https://www.remilk.com/careers'. Send the careers page link: /add https://www.remilk.com/careers https://...",
-   "error_at": 1798390630.7520568,
+   "error_at": 1798490796.3272617,
    "failures": 0,
    "name": "https://www.remilk.com/careers",
    "seen": [],
@@ -382,7 +383,7 @@
     "token": "7392B5615AB1CE42B5615AB328F039C81CE4",
     "uid": "37.009"
    },
-   "checked_at": 1798450887.72221,
+   "checked_at": 1798490798.6186783,
    "failures": 0,
    "jobs": [
     {
@@ -473,7 +474,7 @@
   },
   "microsoft": {
    "error": "found https://www.microsoft.com/en-us but couldn't find its open positions. Send the careers page link: /add Microsoft https://...",
-   "error_at": 1798390611.1054363,
+   "error_at": 1798490757.628897,
    "failures": 0,
    "name": "Microsoft",
    "seen": [],
@@ -484,7 +485,7 @@
     "ats": "greenhouse",
     "id": "phasev"
    },
-   "checked_at": 1798450887.205312,
+   "checked_at": 1798490798.0068312,
    "failures": 0,
    "jobs": [
     {
@@ -579,57 +580,64 @@
     "ats": "page",
     "url": "https://www.phytech.com/career"
    },
-   "checked_at": 1798450887.929884,
+   "checked_at": 1798490798.7324908,
    "failures": 0,
    "jobs": [
     {
-     "first_seen": null,
-     "id": "https://www.phytech.com/careers/senior-ae-market-dev",
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/account-executive-market-development-california",
      "location": "N/A",
      "title": "View Job",
-     "url": "https://www.phytech.com/careers/senior-ae-market-dev"
+     "url": "https://www.phytech.com/careers/account-executive-market-development-california"
     },
     {
-     "first_seen": null,
-     "id": "https://www.phytech.com/careers/ae-market-dev",
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/seasonal-summer-internship-missouri-valley-ia",
      "location": "N/A",
      "title": "View Job",
-     "url": "https://www.phytech.com/careers/ae-market-dev"
+     "url": "https://www.phytech.com/careers/seasonal-summer-internship-missouri-valley-ia"
     },
     {
-     "first_seen": null,
-     "id": "https://www.phytech.com/careers/account-executive.-location%3A-washington-%2F-pacific-northwest-",
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/seasonal-summer-internship-hutchinson-ks",
      "location": "N/A",
      "title": "View Job",
-     "url": "https://www.phytech.com/careers/account-executive.-location%3A-washington-%2F-pacific-northwest-"
+     "url": "https://www.phytech.com/careers/seasonal-summer-internship-hutchinson-ks"
     },
     {
-     "first_seen": null,
-     "id": "https://www.phytech.com/careers/field-service-technician-washington-%E2%80%93-yakima-%2F-tri-cities-region",
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/customer-success-field-associate-waynesboro-ga",
      "location": "N/A",
      "title": "View Job",
-     "url": "https://www.phytech.com/careers/field-service-technician-washington-%E2%80%93-yakima-%2F-tri-cities-region"
+     "url": "https://www.phytech.com/careers/customer-success-field-associate-waynesboro-ga"
     },
     {
-     "first_seen": null,
-     "id": "https://www.phytech.com/careers/seasonal-summer-internship-eastern-nebraska",
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/seasonal-summer-internship-garden-city-ks",
      "location": "N/A",
      "title": "View Job",
-     "url": "https://www.phytech.com/careers/seasonal-summer-internship-eastern-nebraska"
+     "url": "https://www.phytech.com/careers/seasonal-summer-internship-garden-city-ks"
     },
     {
-     "first_seen": null,
-     "id": "https://www.phytech.com/careers/seasonal-summer-internship-",
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/seasonal-summer-internship-hastings-ne",
      "location": "N/A",
      "title": "View Job",
-     "url": "https://www.phytech.com/careers/seasonal-summer-internship-"
+     "url": "https://www.phytech.com/careers/seasonal-summer-internship-hastings-ne"
     },
     {
-     "first_seen": null,
-     "id": "https://www.phytech.com/careers/customer-success-field-associate-western-kansas",
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/customer-success-field-associate-colby-ks",
      "location": "N/A",
      "title": "View Job",
-     "url": "https://www.phytech.com/careers/customer-success-field-associate-western-kansas"
+     "url": "https://www.phytech.com/careers/customer-success-field-associate-colby-ks"
+    },
+    {
+     "first_seen": 1798490798.7324908,
+     "id": "https://www.phytech.com/careers/customer-success-field-associate-goodland-ks",
+     "location": "N/A",
+     "title": "View Job",
+     "url": "https://www.phytech.com/careers/customer-success-field-associate-goodland-ks"
     },
     {
      "first_seen": null,
@@ -691,10 +699,14 @@
    "name": "phytech",
    "seen": [
     "https://www.phytech.com/careers/%E2%80%8Bfield-technician",
+    "https://www.phytech.com/careers/account-executive-market-development-california",
     "https://www.phytech.com/careers/account-executive.-location%3A-washington-%2F-pacific-northwest-",
     "https://www.phytech.com/careers/ae-market-dev",
     "https://www.phytech.com/careers/client-success-manager-(csm)",
     "https://www.phytech.com/careers/customer-success-field-associate",
+    "https://www.phytech.com/careers/customer-success-field-associate-colby-ks",
+    "https://www.phytech.com/careers/customer-success-field-associate-goodland-ks",
+    "https://www.phytech.com/careers/customer-success-field-associate-waynesboro-ga",
     "https://www.phytech.com/careers/customer-success-field-associate-western-kansas",
     "https://www.phytech.com/careers/field-service-technician",
     "https://www.phytech.com/careers/field-service-technician-washington-%E2%80%93-yakima-%2F-tri-cities-region",
@@ -702,6 +714,10 @@
     "https://www.phytech.com/careers/irrigation-automation-technician",
     "https://www.phytech.com/careers/seasonal-summer-internship-",
     "https://www.phytech.com/careers/seasonal-summer-internship-eastern-nebraska",
+    "https://www.phytech.com/careers/seasonal-summer-internship-garden-city-ks",
+    "https://www.phytech.com/careers/seasonal-summer-internship-hastings-ne",
+    "https://www.phytech.com/careers/seasonal-summer-internship-hutchinson-ks",
+    "https://www.phytech.com/careers/seasonal-summer-internship-missouri-valley-ia",
     "https://www.phytech.com/careers/senior-ae-market-dev",
     "https://www.phytech.com/careers/territory-manager",
     "https://www.phytech.com/careers/territory-manager-%2F-sunraysia"
@@ -718,7 +734,7 @@
   },
   "variantyx": {
    "error": "no job listings found on https://www.variantyx.com/company/careers-benefits/#positions (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1798390615.1236072,
+   "error_at": 1798490767.5349245,
    "failures": 0,
    "name": "variantyx",
    "seen": [],
@@ -729,7 +745,7 @@
     "ats": "greenhouse",
     "id": "wizinc"
    },
-   "checked_at": 1798450887.1798804,
+   "checked_at": 1798490797.9668121,
    "failures": 0,
    "jobs": [
     {
@@ -811,17 +827,17 @@
     },
     {
      "first_seen": null,
-     "id": "4615213006",
-     "location": "New York City",
-     "title": "Expert Backend Engineer",
-     "url": "https://www.wiz.io/careers/job/4615213006/:title?gh_jid=4615213006"
-    },
-    {
-     "first_seen": null,
      "id": "4615211006",
      "location": "Tel Aviv",
      "title": "Expert Backend Engineer",
      "url": "https://www.wiz.io/careers/job/4615211006/:title?gh_jid=4615211006"
+    },
+    {
+     "first_seen": null,
+     "id": "4615213006",
+     "location": "New York City",
+     "title": "Expert Backend Engineer",
+     "url": "https://www.wiz.io/careers/job/4615213006/:title?gh_jid=4615213006"
     },
     {
      "first_seen": null,
@@ -923,17 +939,17 @@
     },
     {
      "first_seen": null,
-     "id": "4733539006",
-     "location": "Bengaluru, India",
-     "title": "Marketing Operations Manager",
-     "url": "https://www.wiz.io/careers/job/4733539006/:title?gh_jid=4733539006"
-    },
-    {
-     "first_seen": null,
      "id": "4720621006",
      "location": "Remote - Australia",
      "title": "Marketing Operations Manager",
      "url": "https://www.wiz.io/careers/job/4720621006/:title?gh_jid=4720621006"
+    },
+    {
+     "first_seen": null,
+     "id": "4733539006",
+     "location": "Bengaluru, India",
+     "title": "Marketing Operations Manager",
+     "url": "https://www.wiz.io/careers/job/4733539006/:title?gh_jid=4733539006"
     },
     {
      "first_seen": 1797546477.1446388,
@@ -1035,24 +1051,17 @@
     },
     {
      "first_seen": null,
-     "id": "4422889006",
-     "location": "Tel Aviv",
-     "title": "Security Engineer",
-     "url": "https://www.wiz.io/careers/job/4422889006/:title?gh_jid=4422889006"
-    },
-    {
-     "first_seen": null,
-     "id": "4704730006",
-     "location": "London, UK; Remote - United Kingdom",
-     "title": "Security Engineer - Product",
-     "url": "https://www.wiz.io/careers/job/4704730006/:title?gh_jid=4704730006"
-    },
-    {
-     "first_seen": null,
      "id": "4707178006",
      "location": "Paris, France; Remote - France",
      "title": "Security Engineer - Product",
      "url": "https://www.wiz.io/careers/job/4707178006/:title?gh_jid=4707178006"
+    },
+    {
+     "first_seen": null,
+     "id": "4707177006",
+     "location": "Amsterdam, Netherlands; Remote - Netherlands",
+     "title": "Security Engineer - Product",
+     "url": "https://www.wiz.io/careers/job/4707177006/:title?gh_jid=4707177006"
     },
     {
      "first_seen": null,
@@ -1063,17 +1072,17 @@
     },
     {
      "first_seen": null,
+     "id": "4704730006",
+     "location": "London, UK; Remote - United Kingdom",
+     "title": "Security Engineer - Product",
+     "url": "https://www.wiz.io/careers/job/4704730006/:title?gh_jid=4704730006"
+    },
+    {
+     "first_seen": null,
      "id": "4707180006",
      "location": "Remote - Ireland",
      "title": "Security Engineer - Product",
      "url": "https://www.wiz.io/careers/job/4707180006/:title?gh_jid=4707180006"
-    },
-    {
-     "first_seen": null,
-     "id": "4707177006",
-     "location": "Amsterdam, Netherlands; Remote - Netherlands",
-     "title": "Security Engineer - Product",
-     "url": "https://www.wiz.io/careers/job/4707177006/:title?gh_jid=4707177006"
     },
     {
      "first_seen": null,
@@ -1386,7 +1395,7 @@
   },
   "x-trodes": {
    "error": "found https://xtrodes.com/ but couldn't find its open positions. Send the careers page link: /add x-trodes https://...",
-   "error_at": 1798390612.6931374,
+   "error_at": 1798490764.9546766,
    "failures": 0,
    "name": "x-trodes",
    "seen": [],
@@ -1394,14 +1403,14 @@
   },
   "xtrodes": {
    "error": "no job listings found on https://xtrodes.applytojob.com/apply (if the page loads jobs with JavaScript, open a job there and send the link of its 'all jobs' page)",
-   "error_at": 1798390614.815376,
+   "error_at": 1798490767.346455,
    "failures": 0,
    "name": "xtrodes",
    "seen": [],
    "url": "https://xtrodes.applytojob.com/apply"
   }
  },
- "last_run": 1798450887.9299471,
+ "last_run": 1798490800.28644,
  "recent": [
   {
    "company": "AppsFlyer",
@@ -1554,6 +1563,78 @@
    "location": "Beijing",
    "title": "Strategic Account Manager",
    "url": "https://careers.appsflyer.com/jobs/position/8999599002?gh_jid=8999599002"
+  },
+  {
+   "company": "AppsFlyer",
+   "found_at": 1798490796.3673759,
+   "id": "8474364002",
+   "location": "Buenos Aires",
+   "title": "Senior Support Engineer",
+   "url": "https://careers.appsflyer.com/jobs/position/8474364002?gh_jid=8474364002"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/account-executive-market-development-california",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/account-executive-market-development-california"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/seasonal-summer-internship-missouri-valley-ia",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/seasonal-summer-internship-missouri-valley-ia"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/seasonal-summer-internship-hutchinson-ks",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/seasonal-summer-internship-hutchinson-ks"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/customer-success-field-associate-waynesboro-ga",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/customer-success-field-associate-waynesboro-ga"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/seasonal-summer-internship-garden-city-ks",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/seasonal-summer-internship-garden-city-ks"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/seasonal-summer-internship-hastings-ne",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/seasonal-summer-internship-hastings-ne"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/customer-success-field-associate-colby-ks",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/customer-success-field-associate-colby-ks"
+  },
+  {
+   "company": "phytech",
+   "found_at": 1798490798.7324908,
+   "id": "https://www.phytech.com/careers/customer-success-field-associate-goodland-ks",
+   "location": "N/A",
+   "title": "View Job",
+   "url": "https://www.phytech.com/careers/customer-success-field-associate-goodland-ks"
   }
  ],
  "telegram_offset": 309547867
