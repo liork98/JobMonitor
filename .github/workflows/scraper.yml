@@ -1,48 +1,55 @@
-name: Job Monitor Scraper
+name: Job Monitor
 
 on:
+  # Every 30 minutes, at minutes 7 and 37 (the dashboard expects these)
   schedule:
-    # Every 30 min (~1,440 Actions minutes/month, within the 2,000 free for private repos).
-    # Odd minutes avoid the top-of-the-hour rush when GitHub delays scheduled runs the most.
-    # Telegram commands (/add, /remove, /list) are picked up on each run.
-    - cron: '7,37 * * * *'
-  workflow_dispatch: # "Run workflow" button for manual runs
+    - cron: "7,37 * * * *"
+  # The "Run workflow" button
+  workflow_dispatch:
 
+# Lets the run save state.json and companies.txt back to the repo
+permissions:
+  contents: write
+
+# Never run two checks at once
 concurrency:
   group: job-monitor
   cancel-in-progress: false
 
 jobs:
-  scrape:
+  check:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # lets the action commit state.json and companies.txt back to the repo
-
+    timeout-minutes: 25
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.12"
+          cache: pip
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt
 
-      - name: Run scraper
+      # Headless Chrome, for JavaScript careers pages
+      - run: python -m playwright install --with-deps chromium
+
+      - name: Check for new jobs
+        run: python main.py
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
-        run: python main.py
 
-      - name: Commit and push state
+      # Runs even if the check failed, so handled commands are saved
+      - name: Save results
+        if: always()
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add state.json companies.txt
-          if ! git diff --staged --quiet; then
-            git commit -m "Update job monitor state"
-            git pull --rebase
-            git push
-          fi
+          git diff --cached --quiet && exit 0
+          git commit -m "Update job monitor state"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1
